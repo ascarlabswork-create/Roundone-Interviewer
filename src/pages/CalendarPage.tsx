@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { InterviewScheduleCard } from '../components/calendar/InterviewScheduleCard.tsx'
 import { Button } from '../components/ui/Button.tsx'
 import { SlotBadge } from '../components/ui/StatusBadge.tsx'
@@ -47,6 +48,39 @@ import { getMyBookings, type InterviewerBooking } from '../services/interviewerB
 import { getMyServices } from '../services/interviewerServices.ts'
 import { useToast } from '../state/toast.tsx'
 import type { AvailabilitySchedule, Booking, CalendarPeriod } from '../types.ts'
+
+function CalendarCollapsible({
+  title,
+  description,
+  children,
+}: {
+  title: string
+  description?: string
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <Card className="overflow-hidden p-0">
+      <button
+        type="button"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+      >
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-navy-950">{title}</p>
+          {description ? <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">{description}</p> : null}
+        </div>
+        <ChevronDown
+          className={cn('h-4 w-4 shrink-0 text-slate-500 transition-transform', open && 'rotate-180')}
+          aria-hidden
+        />
+      </button>
+      {open ? <div className="border-t border-slate-100 px-4 py-4 sm:px-5 sm:py-5">{children}</div> : null}
+    </Card>
+  )
+}
 
 export function CalendarPage() {
   const boardState = useAsync(() => loadMyAvailabilityBoard(), [])
@@ -257,24 +291,25 @@ export function CalendarPage() {
             onUnblockDate={onUnblockDate}
           />
 
-          <Card className="p-5">
-            <h2 className="text-lg font-semibold text-navy-950">Timezone</h2>
-            <p className="mt-1 text-sm text-slate-500">
+          <CalendarCollapsible
+            title="Timezone"
+            description={`Stored in ${timezoneLabel(board.timezone)} — expand to review scheduling timezone.`}
+          >
+            <p className="text-sm text-slate-500">
               Hours are stored in your detected timezone ({timezoneLabel(board.timezone)}). Candidates book in their
               own zone; each session shows both times so they line up.
             </p>
             <div className="mt-4 max-w-md">
               <DetectedTimezoneNote timezone={board.timezone} />
             </div>
-          </Card>
+          </CalendarCollapsible>
 
-          <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold text-navy-950">Calendar</h2>
-                <p className="text-sm text-slate-500">Available, booked, and blocked periods in your timezone.</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
+          <CalendarCollapsible
+            title="Calendar"
+            description="Available, booked, and blocked periods in your timezone."
+          >
+            <section className="space-y-3">
+            <div className="flex flex-wrap items-center justify-end gap-2">
                 <Button size="sm" variant="ghost" onClick={() => setWeekOffset((value) => value - 1)}>
                   Previous
                 </Button>
@@ -292,7 +327,6 @@ export function CalendarPage() {
                     { id: 'month', label: 'Month' },
                   ]}
                 />
-              </div>
             </div>
             <div className="flex flex-wrap gap-2 text-xs">
               <Legend color="bg-blue-50 text-blue-800 ring-1 ring-blue-100" label="Available" />
@@ -305,11 +339,14 @@ export function CalendarPage() {
             {liveSchedule && view === 'month' ? (
               <MonthView schedule={liveSchedule} bookings={bookings} onSelectDate={setPreviewDate} />
             ) : null}
-          </section>
+            </section>
+          </CalendarCollapsible>
 
-          <Card className="p-5">
-            <h2 className="text-lg font-semibold text-navy-950">Preview what candidates will see</h2>
-            <p className="mt-1 text-sm text-slate-500">
+          <CalendarCollapsible
+            title="Preview what candidates will see"
+            description="Check candidate-visible slots for a date and service."
+          >
+            <p className="text-sm text-slate-500">
               Preview from your live availability, blocked times, and current bookings. Candidate-visible slots are
               generated at booking time. This preview is not stored.
             </p>
@@ -352,7 +389,7 @@ export function CalendarPage() {
                 ))}
               </ul>
             )}
-          </Card>
+          </CalendarCollapsible>
         </>
       ) : null}
 
