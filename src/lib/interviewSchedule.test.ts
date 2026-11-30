@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyCommonSlotsToDays,
+  commonSlotsAppliedToDays,
   applyTimeToSelectedDays,
   countAvailableDays,
   countInclusiveDays,
@@ -41,6 +42,41 @@ describe('applyTimeToSelectedDays', () => {
     const draft = applyTimeToSelectedDays({ ...base, allStart: '09:00', allEnd: '12:00' })
     expect(draft.days[1].windows[0]).toMatchObject({ startTime: '09:00', endTime: '12:00' })
     expect(draft.days[2].enabled).toBe(false)
+  })
+})
+
+describe('commonSlotsAppliedToDays', () => {
+  it('is true after apply and when reloaded from saved weekly hours', () => {
+    const base = scheduleDraftFromAvailability('2026-11-10', '2026-11-12', [])
+    const slots = [
+      { id: null, startTime: '09:00', endTime: '12:00' },
+      { id: null, startTime: '13:00', endTime: '17:00' },
+    ]
+    const applied = applyCommonSlotsToDays({ ...base, applyMode: 'replace', commonWindows: slots })
+    expect(commonSlotsAppliedToDays(applied)).toBe(true)
+    expect(
+      commonSlotsAppliedToDays(
+        scheduleDraftFromAvailability('2026-11-10', '2026-11-12', [
+          { id: 'a', weekday: 2, start_time: '09:00:00', end_time: '12:00:00' },
+          { id: 'b', weekday: 2, start_time: '13:00:00', end_time: '17:00:00' },
+          { id: 'c', weekday: 3, start_time: '09:00:00', end_time: '12:00:00' },
+          { id: 'd', weekday: 3, start_time: '13:00:00', end_time: '17:00:00' },
+          { id: 'e', weekday: 4, start_time: '09:00:00', end_time: '12:00:00' },
+          { id: 'f', weekday: 4, start_time: '13:00:00', end_time: '17:00:00' },
+        ]),
+      ),
+    ).toBe(true)
+  })
+
+  it('is false when common slots differ from weekday hours', () => {
+    const applied = applyCommonSlotsToDays({
+      ...scheduleDraftFromAvailability('2026-11-10', '2026-11-12', []),
+      applyMode: 'replace',
+      commonWindows: [{ id: null, startTime: '09:00', endTime: '12:00' }],
+    })
+    expect(commonSlotsAppliedToDays({ ...applied, commonWindows: [{ id: null, startTime: '10:00', endTime: '12:00' }] })).toBe(
+      false,
+    )
   })
 })
 
