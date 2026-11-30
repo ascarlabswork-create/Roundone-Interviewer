@@ -13,14 +13,12 @@ import {
 } from '../components/ui/primitives.tsx'
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
 import { INTERVIEW_TYPES } from '../data/catalogs.ts'
-import { DetectedTimezoneNote } from '../components/ui/TimezoneSelect.tsx'
 import type { InterviewType } from '../data/catalogs.ts'
 import { cn } from '../lib/cn.ts'
 import {
   formatClock,
   formatDateLong,
   nextDateWithWeekday,
-  timezoneLabel,
 } from '../lib/dates.ts'
 import { generateBookableSlots, isDateWithinRange } from '../lib/slots.ts'
 import type { ScheduleDraft } from '../lib/interviewSchedule.ts'
@@ -279,19 +277,6 @@ export function CalendarPage() {
             onBlockDate={onBlockDate}
             onUnblockDate={onUnblockDate}
           />
-
-          <CalendarCollapsible
-            title="Timezone"
-            description={`Stored in ${timezoneLabel(board.timezone)} — expand to review scheduling timezone.`}
-          >
-            <p className="text-sm text-slate-500">
-              Hours are stored in your detected timezone ({timezoneLabel(board.timezone)}). Candidates book in their
-              own zone; each session shows both times so they line up.
-            </p>
-            <div className="mt-4 max-w-md">
-              <DetectedTimezoneNote timezone={board.timezone} />
-            </div>
-          </CalendarCollapsible>
 
           <CalendarCollapsible
             title="Preview what candidates will see"

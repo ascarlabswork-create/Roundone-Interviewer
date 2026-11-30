@@ -383,17 +383,22 @@ export function InterviewScheduleCard({
               adjust a single day or mark a day off.
             </p>
           </div>
-          <span
-            className={cn(
-              'inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-300',
-              dirty
-                ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80'
-                : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80',
-            )}
-          >
-            <span className={cn('h-2 w-2 rounded-full', dirty ? 'animate-pulse bg-amber-500' : 'bg-emerald-500')} />
-            {dirty ? 'Draft' : 'Saved'}
-          </span>
+          <div className="flex flex-col items-end gap-1.5 text-right">
+            <span
+              className={cn(
+                'inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-300',
+                dirty
+                  ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80'
+                  : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80',
+              )}
+            >
+              <span className={cn('h-2 w-2 rounded-full', dirty ? 'animate-pulse bg-amber-500' : 'bg-emerald-500')} />
+              {dirty ? 'Draft' : 'Saved'}
+            </span>
+            <p className="max-w-[11rem] text-[11px] leading-snug text-slate-500 sm:max-w-none">
+              {timezoneLabel(board.timezone)}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -478,8 +483,7 @@ export function InterviewScheduleCard({
 
           <Panel step={2} title="Set Common Time Slots">
             <p className="mb-3 text-xs text-slate-500">
-              These hours repeat on every open day in your range (days off stay closed). Set the slots, pick how to
-              apply them, then press Apply.
+              These hours repeat on every open day in your range (days off stay closed). Set the slots, then press Apply.
             </p>
             <div className="space-y-2">
               {draft.commonWindows.map((window, index) => (
@@ -525,49 +529,6 @@ export function InterviewScheduleCard({
               <Plus className="h-4 w-4" />
               Add another time slot
             </button>
-
-            <div className="mt-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                When you press Apply, what should happen?
-              </p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(
-                  [
-                    {
-                      mode: 'replace' as const,
-                      title: 'Use only these hours',
-                      body: 'Recommended. Clears old hours and uses only the slots above (example: only 1–5 PM).',
-                    },
-                    {
-                      mode: 'add' as const,
-                      title: 'Keep old hours + add these',
-                      body: 'If you already had 9–12, that stays, and the slots above are added next to it.',
-                    },
-                  ] as const
-                ).map((option) => {
-                  const active = draft.applyMode === option.mode
-                  return (
-                    <button
-                      key={option.mode}
-                      type="button"
-                      disabled={saving}
-                      onClick={() => setDraft((current) => ({ ...current, applyMode: option.mode }))}
-                      className={cn(
-                        'rounded-xl border px-3 py-3 text-left transition-all duration-200',
-                        active
-                          ? 'border-navy-950 bg-navy-950 text-white shadow-md'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-navy-950/30',
-                      )}
-                    >
-                      <p className="text-sm font-semibold">{option.title}</p>
-                      <p className={cn('mt-1 text-xs leading-5', active ? 'text-white/75' : 'text-slate-500')}>
-                        {option.body}
-                      </p>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
 
             <Button
               type="button"
