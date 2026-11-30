@@ -148,13 +148,17 @@ export function buildDashboardAttentionItems(input: {
       if (waiting.length > 0) {
         items.push({
           id: 'feedback-pending',
-          title: waiting.length === 1 ? 'Feedback not yet submitted' : 'Feedback not yet submitted',
+          title:
+            waiting.length === 1 ? 'Review the candidate' : 'Candidates waiting for your review',
           detail:
             waiting.length === 1
-              ? `${waiting[0].candidate.name} is waiting for interview feedback.`
-              : `${waiting.length} completed interviews still need feedback.`,
-          href: `/interviewer/feedback/${waiting[0].id}`,
-          actionLabel: 'Give Feedback',
+              ? `${waiting[0].candidate.name} completed an interview — submit your review.`
+              : `${waiting.length} completed interviews still need your candidate review.`,
+          href:
+            waiting.length === 1
+              ? `/interviewer/feedback/${waiting[0].id}`
+              : '/interviewer/reviews?tab=candidates',
+          actionLabel: waiting.length === 1 ? 'Review candidate' : 'Open Reviews',
         })
       }
     }

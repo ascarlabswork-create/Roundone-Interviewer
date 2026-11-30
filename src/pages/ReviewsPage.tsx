@@ -1,28 +1,122 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button.tsx'
 import { VisibilityLabel } from '../components/ui/VisibilityLabel.tsx'
-import { SlideOver } from '../components/ui/dashboard.tsx'
+import { Tabs, SlideOver } from '../components/ui/dashboard.tsx'
 import { StarRating } from '../components/ui/identity.tsx'
 import { Card, EmptyState, ErrorState, Skeleton } from '../components/ui/primitives.tsx'
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
 import { REVIEW_DIMENSIONS } from '../data/catalogs.ts'
 import { formatCount } from '../lib/format.ts'
-import { formatReviewDate } from '../lib/dates.ts'
+import { formatDateShortInZone, formatReviewDate, formatTimeInZone } from '../lib/dates.ts'
 import { useAsync } from '../lib/useAsync.ts'
+import { loadMyInterviewBoard } from '../services/interviewSessions.ts'
 import { loadMyPublicReviewSummary, listMyPublicReviews, type PublicReviewRecord } from '../services/interviewerReviews.ts'
+import type { InterviewerBooking } from '../services/interviewerBookings.ts'
+
+type ReviewsTab = 'public' | 'candidates'
+
+function tabFromSearch(value: string | null): ReviewsTab {
+  return value === 'candidates' || value === 'candidate' || value === 'feedback' ? 'candidates' : 'public'
+}
 
 export function ReviewsPage() {
+  const [params, setParams] = useSearchParams()
+  const tab = tabFromSearch(params.get('tab'))
   const summary = useAsync(() => loadMyPublicReviewSummary(), [])
-  const state = useAsync(() => listMyPublicReviews(), [])
+  const publicReviews = useAsync(() => listMyPublicReviews(), [])
+  const board = useAsync(() => loadMyInterviewBoard(), [])
   const [viewing, setViewing] = useState<PublicReviewRecord | null>(null)
+
+  const completed = useMemo(() => {
+    if (board.status !== 'success') return []
+    return board.data.bookings
+      .filter((booking) => booking.status === 'completed')
+      .slice()
+      .sort((a, b) => Date.parse(b.startsAtUtc) - Date.parse(a.startsAtUtc))
+  }, [board])
+
+  const pendingCandidateReviews = useMemo(() => {
+    if (board.status !== 'success') return []
+    const done = board.data.feedbackBookingIds
+    return completed.filter((booking) => !done.has(booking.id))
+  }, [board, completed])
+
+  const submittedCandidateReviews = useMemo(() => {
+    if (board.status !== 'success') return []
+    const done = board.data.feedbackBookingIds
+    return completed.filter((booking) => done.has(booking.id))
+  }, [board, completed])
+
+  function setTab(next: ReviewsTab) {
+    const nextParams = new URLSearchParams(params)
+    if (next === 'public') nextParams.delete('tab')
+    else nextParams.set('tab', 'candidates')
+    setParams(nextParams, { replace: true })
+  }
 
   return (
     <div className="space-y-6">
       <ExpertsPageHero
         title="Reviews & Reputation"
-        subtitle="Only approved public candidate reviews appear here. Private performance feedback is never shown."
+        subtitle="See public reviews you received, and review candidates after each completed interview."
       />
-      <VisibilityLabel visibility="public" topic="Candidate Review" />
+
+      <Tabs
+        value={tab}
+        onChange={(id) => setTab(tabFromSearch(id))}
+        items={[
+          {
+            id: 'public',
+            label: 'Public',
+            count: summary.status === 'success' ? summary.data.count : undefined,
+          },
+          {
+            id: 'candidates',
+            label: 'Review candidates',
+            count: board.status === 'success' ? pendingCandidateReviews.length : undefined,
+          },
+        ]}
+      />
+
+      {tab === 'public' ? (
+        <PublicReviewsPanel
+          summary={summary}
+          publicReviews={publicReviews}
+          viewing={viewing}
+          onView={setViewing}
+        />
+      ) : (
+        <CandidateReviewsPanel
+          boardStatus={board.status}
+          boardError={board.status === 'error' ? board.error : null}
+          onRetry={board.reload}
+          pending={pendingCandidateReviews}
+          submitted={submittedCandidateReviews}
+        />
+      )}
+    </div>
+  )
+}
+
+function PublicReviewsPanel({
+  summary,
+  publicReviews,
+  viewing,
+  onView,
+}: {
+  summary: ReturnType<typeof useAsync<Awaited<ReturnType<typeof loadMyPublicReviewSummary>>>>
+  publicReviews: ReturnType<typeof useAsync<Awaited<ReturnType<typeof listMyPublicReviews>>>>
+  viewing: PublicReviewRecord | null
+  onView: (review: PublicReviewRecord | null) => void
+}) {
+  return (
+    <div className="space-y-6">
+      <VisibilityLabel visibility="public" topic="Reviews you received" />
+      <p className="text-sm text-slate-600">
+        Only approved public candidate reviews appear here. Private performance feedback you write on candidates is
+        under Review candidates.
+      </p>
 
       {summary.status === 'loading' ? <Skeleton className="h-28" /> : null}
       {summary.status === 'error' ? <ErrorState body={summary.error} onRetry={summary.reload} /> : null}
@@ -41,10 +135,7 @@ export function ReviewsPage() {
               ) : null}
             </Card>
             <Metric label="Public reviews" value={formatCount(summary.data.count)} />
-            <Metric
-              label="Source"
-              value="Approved only"
-            />
+            <Metric label="Source" value="Approved only" />
           </div>
 
           <Card className="p-5">
@@ -74,17 +165,19 @@ export function ReviewsPage() {
         <p className="mt-1 text-sm text-slate-500">You cannot edit a candidate’s rating, review, date, or name.</p>
       </div>
 
-      {state.status === 'loading' ? <Skeleton className="h-48" /> : null}
-      {state.status === 'error' ? <ErrorState body={state.error} onRetry={state.reload} /> : null}
-      {state.status === 'success' && state.data.length === 0 ? (
+      {publicReviews.status === 'loading' ? <Skeleton className="h-48" /> : null}
+      {publicReviews.status === 'error' ? (
+        <ErrorState body={publicReviews.error} onRetry={publicReviews.reload} />
+      ) : null}
+      {publicReviews.status === 'success' && publicReviews.data.length === 0 ? (
         <EmptyState
           title="No public reviews yet"
           body="Approved candidate reviews will appear here after moderation."
         />
       ) : null}
-      {state.status === 'success' && state.data.length > 0 ? (
+      {publicReviews.status === 'success' && publicReviews.data.length > 0 ? (
         <div className="grid gap-4">
-          {state.data.map((review) => (
+          {publicReviews.data.map((review) => (
             <Card key={review.id} className="p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <VisibilityLabel visibility="public" topic="Candidate Review" />
@@ -99,7 +192,7 @@ export function ReviewsPage() {
                 Date: {formatReviewDate(review.createdAt)}
               </p>
               <div className="mt-4">
-                <Button size="sm" variant="outline" onClick={() => setViewing(review)}>
+                <Button size="sm" variant="outline" onClick={() => onView(review)}>
                   View Review
                 </Button>
               </div>
@@ -108,7 +201,7 @@ export function ReviewsPage() {
         </div>
       ) : null}
 
-      <SlideOver title="Public candidate review" open={Boolean(viewing)} onClose={() => setViewing(null)}>
+      <SlideOver title="Public candidate review" open={Boolean(viewing)} onClose={() => onView(null)}>
         {viewing ? (
           <div className="space-y-4">
             <VisibilityLabel visibility="public" topic="Candidate Review" />
@@ -131,6 +224,123 @@ export function ReviewsPage() {
         ) : null}
       </SlideOver>
     </div>
+  )
+}
+
+function CandidateReviewsPanel({
+  boardStatus,
+  boardError,
+  onRetry,
+  pending,
+  submitted,
+}: {
+  boardStatus: 'loading' | 'error' | 'success'
+  boardError: string | null
+  onRetry: () => void
+  pending: InterviewerBooking[]
+  submitted: InterviewerBooking[]
+}) {
+  return (
+    <div className="space-y-6">
+      <VisibilityLabel visibility="private" topic="Candidate performance feedback" />
+      <p className="text-sm text-slate-600">
+        After an interview is completed, review the candidate here. Scores and summary are shared with them; internal
+        notes stay private.
+      </p>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Metric label="Pending reviews" value={boardStatus === 'success' ? formatCount(pending.length) : '—'} />
+        <Metric
+          label="Submitted reviews"
+          value={boardStatus === 'success' ? formatCount(submitted.length) : '—'}
+        />
+      </div>
+
+      {boardStatus === 'loading' ? <Skeleton className="h-48" /> : null}
+      {boardStatus === 'error' ? <ErrorState body={boardError ?? 'Could not load interviews.'} onRetry={onRetry} /> : null}
+
+      {boardStatus === 'success' ? (
+        <>
+          <section className="space-y-3">
+            <div>
+              <h2 className="text-lg font-semibold text-navy-950">Needs your review</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Completed interviews waiting for your feedback on the candidate.
+              </p>
+            </div>
+            {pending.length === 0 ? (
+              <EmptyState
+                title="You’re caught up"
+                body="When a live interview is marked completed, it will show up here so you can review the candidate."
+                action={
+                  <Link to="/interviewer/bookings?tab=completed">
+                    <Button variant="outline" size="sm">
+                      View completed bookings
+                    </Button>
+                  </Link>
+                }
+              />
+            ) : (
+              <div className="grid gap-3">
+                {pending.map((booking) => (
+                  <CandidateReviewCard key={booking.id} booking={booking} hasFeedback={false} />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <div>
+              <h2 className="text-lg font-semibold text-navy-950">Already reviewed</h2>
+              <p className="mt-1 text-sm text-slate-500">Open a submission anytime to revisit what you sent.</p>
+            </div>
+            {submitted.length === 0 ? (
+              <EmptyState title="No candidate reviews submitted yet" body="Submitted reviews will list here." />
+            ) : (
+              <div className="grid gap-3">
+                {submitted.map((booking) => (
+                  <CandidateReviewCard key={booking.id} booking={booking} hasFeedback />
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+function CandidateReviewCard({
+  booking,
+  hasFeedback,
+}: {
+  booking: InterviewerBooking
+  hasFeedback: boolean
+}) {
+  const roleLine = [booking.candidate.targetRole, booking.candidate.candidateLevel].filter(Boolean).join(' · ')
+  return (
+    <Card className="border-l-4 border-l-coral-600 p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
+      <div className="min-w-0">
+        <p className="font-medium text-navy-950">{booking.candidate.name}</p>
+        {roleLine ? <p className="mt-0.5 text-sm text-slate-600">{roleLine}</p> : null}
+        <p className="mt-1 text-sm text-slate-500">
+          {booking.serviceName}
+          <span className="mx-2">·</span>
+          {formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)}{' '}
+          {formatTimeInZone(booking.startsAtUtc, booking.displayTimezone)}
+        </p>
+        <p className="mt-2 text-xs font-medium uppercase tracking-wide text-slate-500">
+          {hasFeedback ? 'Review submitted' : 'Review needed after completed interview'}
+        </p>
+      </div>
+      <div className="mt-3 shrink-0 sm:mt-0">
+        <Link to={`/interviewer/feedback/${booking.id}`}>
+          <Button size="sm" variant={hasFeedback ? 'outline' : 'primary'}>
+            {hasFeedback ? 'View review' : 'Review candidate'}
+          </Button>
+        </Link>
+      </div>
+    </Card>
   )
 }
 

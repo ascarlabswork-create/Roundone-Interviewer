@@ -168,7 +168,17 @@ export function FeedbackPage() {
 
       {justSubmitted ? (
         <Card className="border-emerald-200 bg-emerald-50 p-5">
-          <p className="font-semibold text-emerald-800">Feedback submitted successfully</p>
+          <p className="font-semibold text-emerald-800">Candidate review submitted successfully</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link to="/interviewer/reviews?tab=candidates">
+              <Button size="sm">Back to Reviews</Button>
+            </Link>
+            <Link to="/interviewer/bookings?tab=completed">
+              <Button size="sm" variant="outline">
+                Completed bookings
+              </Button>
+            </Link>
+          </div>
         </Card>
       ) : null}
 
