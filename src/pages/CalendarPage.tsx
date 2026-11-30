@@ -3,7 +3,6 @@ import { InterviewScheduleCard } from '../components/calendar/InterviewScheduleC
 import { Button } from '../components/ui/Button.tsx'
 import { SlotBadge } from '../components/ui/StatusBadge.tsx'
 import { SlideOver, Tabs } from '../components/ui/dashboard.tsx'
-import { ClockTimeInput } from '../components/ui/ClockTimeInput.tsx'
 import {
   Card,
   ErrorState,
@@ -13,14 +12,13 @@ import {
   TextInput,
 } from '../components/ui/primitives.tsx'
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
-import { BUFFER_OPTIONS, INTERVIEW_TYPES } from '../data/catalogs.ts'
+import { INTERVIEW_TYPES } from '../data/catalogs.ts'
 import { DetectedTimezoneNote } from '../components/ui/TimezoneSelect.tsx'
 import type { InterviewType } from '../data/catalogs.ts'
 import { cn } from '../lib/cn.ts'
 import {
   addDays,
   formatClock,
-  formatClockRange,
   formatDateLong,
   minutesToTime,
   nextDateWithWeekday,
@@ -41,52 +39,14 @@ import {
   deleteBlockedTime,
   deleteCustomSlot,
   loadMyAvailabilityBoard,
-  updateBlockedTime,
-  updateCustomSlot,
   describeAvailableRange,
   updateMyAvailableRange,
-  updateMyBookingBuffer,
   type AvailabilityBoard,
-  type BlockedTimeRecord,
-  type BookingBufferMinutes,
-  type CustomSlotRecord,
 } from '../services/interviewerAvailability.ts'
 import { getMyBookings, type InterviewerBooking } from '../services/interviewerBookings.ts'
 import { getMyServices } from '../services/interviewerServices.ts'
 import { useToast } from '../state/toast.tsx'
 import type { AvailabilitySchedule, Booking, CalendarPeriod } from '../types.ts'
-
-type CustomForm = {
-  id: string | null
-  date: string
-  startTime: string
-  endTime: string
-}
-
-type BlockForm = {
-  id: string | null
-  date: string
-  allDay: boolean
-  startTime: string
-  endTime: string
-  reason: string
-}
-
-const emptyCustomForm = (): CustomForm => ({
-  id: null,
-  date: '',
-  startTime: '14:00',
-  endTime: '18:00',
-})
-
-const emptyBlockForm = (): BlockForm => ({
-  id: null,
-  date: '',
-  allDay: true,
-  startTime: '18:00',
-  endTime: '21:00',
-  reason: '',
-})
 
 export function CalendarPage() {
   const boardState = useAsync(() => loadMyAvailabilityBoard(), [])
@@ -99,8 +59,6 @@ export function CalendarPage() {
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewDate, setPreviewDate] = useState(nextDateWithWeekday(6))
   const [previewServiceId, setPreviewServiceId] = useState('')
-  const [customForm, setCustomForm] = useState<CustomForm | null>(null)
-  const [blockForm, setBlockForm] = useState<BlockForm | null>(null)
   const [errors, setErrors] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
 
@@ -264,40 +222,6 @@ export function CalendarPage() {
     }
   }
 
-  async function onBufferChange(bufferMin: BookingBufferMinutes) {
-    await runMutation(() => updateMyBookingBuffer(bufferMin))
-  }
-
-  async function onSaveCustom() {
-    if (!customForm) return
-    await runMutation(async () => {
-      const payload = {
-        onDate: customForm.date,
-        startTime: customForm.startTime,
-        endTime: customForm.endTime,
-      }
-      if (customForm.id) await updateCustomSlot(customForm.id, payload)
-      else await createCustomSlot(payload)
-      setCustomForm(null)
-    })
-  }
-
-  async function onSaveBlock() {
-    if (!blockForm) return
-    await runMutation(async () => {
-      const payload = {
-        onDate: blockForm.date,
-        allDay: blockForm.allDay,
-        startTime: blockForm.allDay ? null : blockForm.startTime,
-        endTime: blockForm.allDay ? null : blockForm.endTime,
-        reason: blockForm.reason,
-      }
-      if (blockForm.id) await updateBlockedTime(blockForm.id, payload)
-      else await createBlockedTime(payload)
-      setBlockForm(null)
-    })
-  }
-
   return (
     <div className="space-y-6">
       <ExpertsPageHero
@@ -342,116 +266,6 @@ export function CalendarPage() {
             <div className="mt-4 max-w-md">
               <DetectedTimezoneNote timezone={board.timezone} />
             </div>
-          </Card>
-
-          <section className="grid gap-4 lg:grid-cols-2">
-            <Card className="p-5">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold text-navy-950">Custom Availability</h2>
-                <Button size="sm" variant="outline" disabled={saving} onClick={() => setCustomForm(emptyCustomForm())}>
-                  Add custom slot
-                </Button>
-              </div>
-              <p className="mt-1 text-sm text-slate-500">One-time windows even when the weekly schedule is closed.</p>
-              {board.customSlots.length === 0 ? (
-                <p className="mt-4 rounded-lg border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-500">
-                  No custom slots yet. Add a one-time window for a specific date.
-                </p>
-              ) : (
-                <ul className="mt-4 space-y-3">
-                  {board.customSlots.map((slot) => (
-                    <li key={slot.id} className="rounded-lg border border-slate-100 p-3 text-sm">
-                      <p className="font-medium text-navy-950">{formatDateLong(combineIso(slot.on_date))}</p>
-                      <p className="text-slate-600">{formatClockRange(slot.start_time, slot.end_time)}</p>
-                      {isDateWithinRange(slot.on_date, board.availableFrom, board.availableUntil) ? null : (
-                        <p className="mt-1 text-xs font-medium text-amber-800">
-                          Outside your available date range — candidates cannot book this slot.
-                        </p>
-                      )}
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <Button size="sm" variant="outline" disabled={saving} onClick={() => setCustomForm(toCustomForm(slot))}>
-                          Edit
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={saving}
-                          onClick={() => void runMutation(() => deleteCustomSlot(slot.id))}
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-            <Card className="p-5">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold text-navy-950">Blocked Dates</h2>
-                <Button size="sm" variant="outline" disabled={saving} onClick={() => setBlockForm(emptyBlockForm())}>
-                  Add blocked date/time
-                </Button>
-              </div>
-              <p className="mt-1 text-sm text-slate-500">
-                Blocked times override recurring availability. Reasons stay private and are never shown to candidates.
-              </p>
-              {board.blockedTimes.length === 0 ? (
-                <p className="mt-4 rounded-lg border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-500">
-                  No blocked dates yet. Block a full day or a partial time when you cannot take interviews.
-                </p>
-              ) : (
-                <ul className="mt-4 space-y-3">
-                  {board.blockedTimes.map((item) => (
-                    <li key={item.id} className="rounded-lg border border-slate-100 p-3 text-sm">
-                      <p className="font-medium text-navy-950">{formatDateLong(combineIso(item.on_date))}</p>
-                      <p className="text-slate-600">
-                        {item.all_day
-                          ? 'All day'
-                          : formatClockRange(item.start_time ?? '00:00', item.end_time ?? '23:59')}
-                      </p>
-                      {item.reason ? (
-                        <p className="mt-1 text-xs text-slate-500">Private reason: {item.reason}</p>
-                      ) : null}
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <Button size="sm" variant="outline" disabled={saving} onClick={() => setBlockForm(toBlockForm(item))}>
-                          Edit
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={saving}
-                          onClick={() => void runMutation(() => deleteBlockedTime(item.id))}
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </section>
-
-          <Card className="p-5">
-            <h2 className="text-lg font-semibold text-navy-950">Booking Buffer</h2>
-            <p className="mt-1 text-sm text-slate-500">Buffer time helps prevent back-to-back sessions.</p>
-            <div className="mt-4 max-w-md">
-              <FieldLabel htmlFor="buffer">Buffer between interviews</FieldLabel>
-              <SelectInput
-                id="buffer"
-                value={String(board.bookingBufferMin)}
-                disabled={saving}
-                onChange={(event) => void onBufferChange(Number(event.target.value) as BookingBufferMinutes)}
-              >
-                {BUFFER_OPTIONS.map((item) => (
-                  <option key={item} value={item}>
-                    {item} minutes
-                  </option>
-                ))}
-              </SelectInput>
-            </div>
-            <p className="mt-3 text-xs text-slate-500">This value is private and is not shown to candidates.</p>
           </Card>
 
           <section className="space-y-3">
@@ -582,134 +396,12 @@ export function CalendarPage() {
           </ul>
         </div>
       </SlideOver>
-
-      <SlideOver
-        title={customForm?.id ? 'Edit custom availability' : 'Add custom availability'}
-        open={Boolean(customForm)}
-        onClose={() => setCustomForm(null)}
-      >
-        {customForm ? (
-          <div className="grid gap-4">
-            <div>
-              <FieldLabel htmlFor="custom-date">Date</FieldLabel>
-              <TextInput
-                id="custom-date"
-                type="date"
-                min={board?.availableFrom ?? undefined}
-                max={board?.availableUntil ?? undefined}
-                value={customForm.date}
-                onChange={(event) => setCustomForm({ ...customForm, date: event.target.value })}
-              />
-              {board && (board.availableFrom || board.availableUntil) ? (
-                <p className="mt-1 text-xs text-slate-500">
-                  Must be inside your available date range ({describeAvailableRange(board)}).
-                </p>
-              ) : null}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <FieldLabel htmlFor="custom-start">Start</FieldLabel>
-                <ClockTimeInput
-                  id="custom-start"
-                  value={customForm.startTime}
-                  onChange={(startTime) => setCustomForm({ ...customForm, startTime })}
-                />
-              </div>
-              <div>
-                <FieldLabel htmlFor="custom-end">End</FieldLabel>
-                <ClockTimeInput
-                  id="custom-end"
-                  value={customForm.endTime}
-                  onChange={(endTime) => setCustomForm({ ...customForm, endTime })}
-                />
-              </div>
-            </div>
-            <Button onClick={() => void onSaveCustom()} disabled={saving}>
-              {customForm.id ? 'Save custom slot' : 'Add custom slot'}
-            </Button>
-          </div>
-        ) : null}
-      </SlideOver>
-
-      <SlideOver
-        title={blockForm?.id ? 'Edit blocked date/time' : 'Block date'}
-        open={Boolean(blockForm)}
-        onClose={() => setBlockForm(null)}
-      >
-        {blockForm ? (
-          <div className="grid gap-4">
-            <div>
-              <FieldLabel htmlFor="block-date">Date</FieldLabel>
-              <TextInput
-                id="block-date"
-                type="date"
-                value={blockForm.date}
-                onChange={(event) => setBlockForm({ ...blockForm, date: event.target.value })}
-              />
-            </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={blockForm.allDay}
-                onChange={(event) => setBlockForm({ ...blockForm, allDay: event.target.checked })}
-              />
-              All day
-            </label>
-            {blockForm.allDay ? null : (
-              <div className="grid grid-cols-2 gap-3">
-                <ClockTimeInput
-                  aria-label="Blocked start time"
-                  value={blockForm.startTime}
-                  onChange={(startTime) => setBlockForm({ ...blockForm, startTime })}
-                />
-                <ClockTimeInput
-                  aria-label="Blocked end time"
-                  value={blockForm.endTime}
-                  onChange={(endTime) => setBlockForm({ ...blockForm, endTime })}
-                />
-              </div>
-            )}
-            <div>
-              <FieldLabel htmlFor="block-reason">Private reason</FieldLabel>
-              <TextInput
-                id="block-reason"
-                value={blockForm.reason}
-                onChange={(event) => setBlockForm({ ...blockForm, reason: event.target.value })}
-              />
-              <p className="mt-1 text-xs text-slate-500">Candidates never see this reason.</p>
-            </div>
-            <Button onClick={() => void onSaveBlock()} disabled={saving}>
-              {blockForm.id ? 'Save blocked time' : 'Block date'}
-            </Button>
-          </div>
-        ) : null}
-      </SlideOver>
     </div>
   )
 }
 
 function combineIso(ymd: string) {
   return `${ymd}T00:00:00`
-}
-
-function toCustomForm(slot: CustomSlotRecord): CustomForm {
-  return {
-    id: slot.id,
-    date: slot.on_date,
-    startTime: slot.start_time,
-    endTime: slot.end_time,
-  }
-}
-
-function toBlockForm(item: BlockedTimeRecord): BlockForm {
-  return {
-    id: item.id,
-    date: item.on_date,
-    allDay: item.all_day,
-    startTime: item.start_time ?? '18:00',
-    endTime: item.end_time ?? '21:00',
-    reason: item.reason ?? '',
-  }
 }
 
 function toSlotBookings(bookings: InterviewerBooking[]): Booking[] {
