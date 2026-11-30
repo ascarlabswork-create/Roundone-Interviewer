@@ -17,7 +17,7 @@ export function FeedbackAction({
   const action = interviewerFeedbackAction(booking.status, hasFeedback)
   if (!action) return null
 
-  const label = action === 'submitted' ? 'Feedback Submitted' : 'Give Feedback'
+  const label = action === 'submitted' ? 'Review submitted' : 'Review candidate'
   const variant = action === 'submitted' ? 'outline' : 'primary'
 
   if (disabled) {
