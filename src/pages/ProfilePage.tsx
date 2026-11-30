@@ -176,14 +176,18 @@ export function ProfilePage() {
     <div className={cn('space-y-6', dirty && 'pb-24')}>
       <ExpertsPageHero
         title="Your Public Profile"
-        subtitle="Present your experience and expertise so the right candidates find and book you."
+        subtitle={
+          account.email
+            ? `${account.email} · Present your experience so the right candidates find and book you.`
+            : 'Present your experience and expertise so the right candidates find and book you.'
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/interviewer/verification">
-              <Button variant="inverse">Verification</Button>
+              <Button variant="outline">Verification</Button>
             </Link>
             <Link to="/interviewer/setup?step=professional">
-              <Button variant="inverse">Open setup</Button>
+              <Button variant="outline">Open setup</Button>
             </Link>
           </div>
         }
@@ -214,6 +218,18 @@ export function ProfilePage() {
                     value={form.fullName}
                     onChange={(event) => setForm({ ...form, fullName: event.target.value })}
                   />
+                </div>
+                <div>
+                  <FieldLabel htmlFor="profile-email">Email</FieldLabel>
+                  <TextInput
+                    id="profile-email"
+                    type="email"
+                    value={account.email}
+                    disabled
+                    readOnly
+                    className="bg-slate-50"
+                  />
+                  <p className="mt-1 text-xs text-slate-500">Sign-in email for this account.</p>
                 </div>
                 <DetectedTimezoneNote timezone={form.timezone} />
                 <div>
