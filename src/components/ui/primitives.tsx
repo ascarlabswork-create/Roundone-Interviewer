@@ -77,7 +77,7 @@ export function Chip({
       type="button"
       onClick={onClick}
       className={cn(
-        'rounded-full border px-3 py-1.5 text-sm transition-colors',
+        'cursor-pointer rounded-full border px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed',
         active
           ? 'border-coral-600 bg-coral-600 text-white'
           : 'border-slate-200 bg-white text-slate-700 hover:border-coral-600 hover:text-coral-700',
