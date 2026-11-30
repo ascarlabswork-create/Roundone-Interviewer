@@ -41,13 +41,23 @@ import { markBookingNotificationsRead } from '../services/interviewerNotificatio
 import { loadMyInterviewBoard, type InterviewSessionRecord } from '../services/interviewSessions.ts'
 import { useToast } from '../state/toast.tsx'
 
-const tabs: InterviewerBookingTab[] = ['pending', 'upcoming', 'completed', 'cancelled']
+const tabs: InterviewerBookingTab[] = ['all', 'pending', 'upcoming', 'completed', 'cancelled']
 
 function isBookingTab(value: string | null): value is InterviewerBookingTab {
-  return value === 'pending' || value === 'upcoming' || value === 'completed' || value === 'cancelled'
+  return (
+    value === 'all' ||
+    value === 'pending' ||
+    value === 'upcoming' ||
+    value === 'completed' ||
+    value === 'cancelled'
+  )
 }
 
 const emptyCopy: Record<InterviewerBookingTab, { title: string; body: string }> = {
+  all: {
+    title: 'No bookings yet',
+    body: 'Every candidate request and session will appear here once bookings start.',
+  },
   pending: {
     title: 'No pending booking requests',
     body: 'New booking requests appear here for you to accept or reject.',
@@ -88,6 +98,7 @@ export function BookingsPage() {
   const grouped = useMemo(() => {
     const items = state.status === 'success' ? state.data.bookings : []
     return {
+      all: bookingsForTab(items, 'all'),
       pending: bookingsForTab(items, 'pending'),
       upcoming: bookingsForTab(items, 'upcoming'),
       completed: bookingsForTab(items, 'completed'),
@@ -111,7 +122,7 @@ export function BookingsPage() {
   )
 
   function openDetails(booking: InterviewerBooking) {
-    const nextTab = tabForBooking(booking.status) ?? tab
+    const nextTab = tab === 'all' ? 'all' : (tabForBooking(booking.status) ?? tab)
     writeParams(nextTab, booking.id)
     setDetailId(booking.id)
     setDeepLinkError(null)
@@ -252,7 +263,7 @@ export function BookingsPage() {
         }}
         items={tabs.map((item) => ({
           id: item,
-          label: item[0].toUpperCase() + item.slice(1),
+          label: item === 'all' ? 'All' : item[0].toUpperCase() + item.slice(1),
           count: grouped[item].length,
         }))}
       />
