@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Briefcase, Clock, Eye, Languages } from 'lucide-react'
+import { Briefcase, Clock, Eye, Languages, Mail } from 'lucide-react'
 import { Avatar, StarRating, VerifiedBadge } from '../ui/identity.tsx'
 import { Badge, Card } from '../ui/primitives.tsx'
 import { timezoneLabel } from '../../lib/dates.ts'
@@ -137,6 +137,14 @@ export function CandidatePreviewCard({
                   title="Your interviewer account ID"
                 >
                   {interviewer.public_code}
+                </span>
+              </p>
+            ) : null}
+            {account.email ? (
+              <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm text-slate-600">
+                <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+                <span className="truncate" title={account.email}>
+                  {account.email}
                 </span>
               </p>
             ) : null}
