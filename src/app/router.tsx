@@ -15,6 +15,7 @@ import { BookingsPage } from '../pages/BookingsPage.tsx'
 import { CalendarPage } from '../pages/CalendarPage.tsx'
 import { CandidateDetailPage } from '../pages/CandidateDetailPage.tsx'
 import { DashboardPage } from '../pages/DashboardPage.tsx'
+import { InterviewerHomePage } from '../pages/InterviewerHomePage.tsx'
 import { EarningsPage } from '../pages/EarningsPage.tsx'
 import { FeedbackPage } from '../pages/FeedbackPage.tsx'
 import { LegalPage } from '../pages/LegalPage.tsx'
@@ -79,6 +80,7 @@ export function AppRouter() {
             <Route path="/interviewer/welcome" element={<WelcomePage />} />
           </Route>
           <Route element={<AppShell />}>
+            <Route path="/interviewer/home" element={<InterviewerHomePage />} />
             <Route path="/interviewer/dashboard" element={<DashboardPage />} />
             <Route path="/interviewer/bookings" element={<BookingsPage />} />
             <Route path="/interviewer/calendar" element={<CalendarPage />} />
