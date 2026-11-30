@@ -383,17 +383,22 @@ export function InterviewScheduleCard({
               adjust a single day or mark a day off.
             </p>
           </div>
-          <span
-            className={cn(
-              'inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-300',
-              dirty
-                ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80'
-                : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80',
-            )}
-          >
-            <span className={cn('h-2 w-2 rounded-full', dirty ? 'animate-pulse bg-amber-500' : 'bg-emerald-500')} />
-            {dirty ? 'Draft' : 'Saved'}
-          </span>
+          <div className="flex flex-col items-end gap-1.5 text-right">
+            <span
+              className={cn(
+                'inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-300',
+                dirty
+                  ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80'
+                  : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80',
+              )}
+            >
+              <span className={cn('h-2 w-2 rounded-full', dirty ? 'animate-pulse bg-amber-500' : 'bg-emerald-500')} />
+              {dirty ? 'Draft' : 'Saved'}
+            </span>
+            <p className="max-w-[11rem] text-[11px] leading-snug text-slate-500 sm:max-w-none">
+              {timezoneLabel(board.timezone)}
+            </p>
+          </div>
         </div>
       </div>
 
