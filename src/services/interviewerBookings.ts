@@ -16,7 +16,7 @@ export const DB_BOOKING_STATUSES = [
 ] as const
 
 export type DbBookingStatus = (typeof DB_BOOKING_STATUSES)[number]
-export type InterviewerBookingTab = 'pending' | 'upcoming' | 'completed' | 'cancelled'
+export type InterviewerBookingTab = 'all' | 'pending' | 'upcoming' | 'completed' | 'cancelled'
 
 export type InterviewerBookingCandidate = {
   candidateProfileId: string
@@ -330,6 +330,9 @@ export function tabForBooking(status: DbBookingStatus): InterviewerBookingTab | 
 }
 
 export function bookingsForTab(bookings: InterviewerBooking[], tab: InterviewerBookingTab) {
+  if (tab === 'all') {
+    return [...bookings].sort((a, b) => b.startsAtUtc.localeCompare(a.startsAtUtc))
+  }
   return bookings.filter((item) => tabForBooking(item.status) === tab)
 }
 

@@ -48,6 +48,14 @@ describe('bookingsForTab', () => {
     const rows = [row('a', 'pending_payment'), row('b', 'requested'), row('c', 'confirmed')]
     expect(bookingsForTab(rows, 'pending').map((item) => item.id)).toEqual(['a', 'b'])
   })
+
+  it('returns every booking on all, newest session first', () => {
+    const rows = [
+      { ...row('old', 'completed'), startsAtUtc: '2026-01-01T10:00:00Z' } as InterviewerBooking,
+      { ...row('new', 'requested'), startsAtUtc: '2026-06-01T10:00:00Z' } as InterviewerBooking,
+    ]
+    expect(bookingsForTab(rows, 'all').map((item) => item.id)).toEqual(['new', 'old'])
+  })
 })
 
 describe('parseBooking', () => {
