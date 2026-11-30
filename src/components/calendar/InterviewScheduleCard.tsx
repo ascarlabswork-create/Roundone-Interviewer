@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   CalendarDays,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -79,6 +80,51 @@ function Panel({
         <h3 className="text-sm font-semibold text-navy-950">{title}</h3>
       </div>
       {children}
+    </section>
+  )
+}
+
+function CollapsiblePanel({
+  step,
+  title,
+  description,
+  children,
+  className,
+}: {
+  step: number
+  title: string
+  description: string
+  children: ReactNode
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <section
+      className={cn(
+        'overflow-hidden rounded-2xl border border-navy-950/10 bg-white shadow-[0_10px_30px_-18px_rgba(15,23,42,0.35)]',
+        className,
+      )}
+    >
+      <button
+        type="button"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <StepBadge step={step} />
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-navy-950">{title}</h3>
+            <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+          </div>
+        </div>
+        <ChevronDown
+          className={cn('h-4 w-4 shrink-0 text-slate-500 transition-transform', open && 'rotate-180')}
+          aria-hidden
+        />
+      </button>
+      {open ? <div className="border-t border-slate-100 p-4 sm:p-5">{children}</div> : null}
     </section>
   )
 }
@@ -333,8 +379,8 @@ export function InterviewScheduleCard({
               <h2 className="text-xl font-semibold tracking-tight">Interview Availability</h2>
             </div>
             <p className="mt-2 max-w-2xl text-sm text-slate-600">
-              1) Pick start and end dates. 2) Apply common hours. 3) Open any day to customize hours or mark it as a day
-              off. Your range stays put when you turn one day off.
+              Set your date range and common hours first. Expand Calendar View or Edit Date Availability when you need to
+              adjust a single day or mark a day off.
             </p>
           </div>
           <span
@@ -547,8 +593,12 @@ export function InterviewScheduleCard({
           </Panel>
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-2">
-          <Panel step={3} title="Calendar View">
+        <div className="grid gap-4">
+          <CollapsiblePanel
+            step={3}
+            title="Calendar View"
+            description="Open the month grid to pick a day — stays closed until you need it."
+          >
             <div className="mb-3 flex items-center justify-between">
               <p className="text-sm font-medium text-navy-950">{monthLabel}</p>
               <div className="flex items-center gap-1">
@@ -640,9 +690,13 @@ export function InterviewScheduleCard({
                 <span className="h-2.5 w-2.5 rounded-full bg-slate-300" /> No hours
               </span>
             </div>
-          </Panel>
+          </CollapsiblePanel>
 
-          <Panel step={4} title="Edit Date Availability">
+          <CollapsiblePanel
+            step={4}
+            title="Edit Date Availability"
+            description="Custom hours or day off for the selected date — expand to edit."
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-sm font-semibold text-navy-950">{formatDateLong(`${selectedDate}T12:00:00`)}</p>
@@ -792,7 +846,7 @@ export function InterviewScheduleCard({
                 {commonWindowsPreview.map((window) => `${formatClock(window.startTime)}–${formatClock(window.endTime)}`).join(', ')}
               </div>
             ) : null}
-          </Panel>
+          </CollapsiblePanel>
         </div>
 
         {attempted && errors.length > 0 ? (

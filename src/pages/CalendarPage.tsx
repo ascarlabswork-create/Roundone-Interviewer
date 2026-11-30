@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { InterviewScheduleCard } from '../components/calendar/InterviewScheduleCard.tsx'
 import { Button } from '../components/ui/Button.tsx'
-import { SlotBadge } from '../components/ui/StatusBadge.tsx'
-import { SlideOver, Tabs } from '../components/ui/dashboard.tsx'
+import { SlideOver } from '../components/ui/dashboard.tsx'
 import {
   Card,
   ErrorState,
@@ -18,18 +17,12 @@ import { DetectedTimezoneNote } from '../components/ui/TimezoneSelect.tsx'
 import type { InterviewType } from '../data/catalogs.ts'
 import { cn } from '../lib/cn.ts'
 import {
-  addDays,
   formatClock,
   formatDateLong,
-  minutesToTime,
   nextDateWithWeekday,
-  sameDay,
-  startOfWeek,
   timezoneLabel,
-  toISODate,
-  weekdayShort,
 } from '../lib/dates.ts'
-import { buildDayPeriods, generateBookableSlots, generateUpcomingSlots, isDateWithinRange } from '../lib/slots.ts'
+import { generateBookableSlots, isDateWithinRange } from '../lib/slots.ts'
 import type { ScheduleDraft } from '../lib/interviewSchedule.ts'
 import { useAsync } from '../lib/useAsync.ts'
 import {
@@ -47,7 +40,7 @@ import {
 import { getMyBookings, type InterviewerBooking } from '../services/interviewerBookings.ts'
 import { getMyServices } from '../services/interviewerServices.ts'
 import { useToast } from '../state/toast.tsx'
-import type { AvailabilitySchedule, Booking, CalendarPeriod } from '../types.ts'
+import type { AvailabilitySchedule, Booking } from '../types.ts'
 
 function CalendarCollapsible({
   title,
@@ -88,8 +81,6 @@ export function CalendarPage() {
   const servicesState = useAsync(() => getMyServices(), [])
   const { pushToast } = useToast()
   const [board, setBoard] = useState<AvailabilityBoard | null>(null)
-  const [view, setView] = useState<'week' | 'month'>('week')
-  const [weekOffset, setWeekOffset] = useState(0)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewDate, setPreviewDate] = useState(nextDateWithWeekday(6))
   const [previewServiceId, setPreviewServiceId] = useState('')
@@ -108,8 +99,6 @@ export function CalendarPage() {
           .map((item) => ({ id: item.id, name: item.name, durationMin: item.duration_min }))
       : []
   const previewService = services.find((item) => item.id === previewServiceId) ?? services[0]
-  const weekStart = addDays(startOfWeek(new Date()), weekOffset * 7)
-  const days = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index))
   const liveSchedule = board ? toSchedule(board, previewService?.durationMin ?? 60) : null
   const previewSlots = liveSchedule
     ? generateBookableSlots({
@@ -305,44 +294,6 @@ export function CalendarPage() {
           </CalendarCollapsible>
 
           <CalendarCollapsible
-            title="Calendar"
-            description="Available, booked, and blocked periods in your timezone."
-          >
-            <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button size="sm" variant="ghost" onClick={() => setWeekOffset((value) => value - 1)}>
-                  Previous
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setWeekOffset(0)}>
-                  This week
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setWeekOffset((value) => value + 1)}>
-                  Next
-                </Button>
-                <Tabs
-                  value={view}
-                  onChange={(id) => setView(id as 'week' | 'month')}
-                  items={[
-                    { id: 'week', label: 'Week' },
-                    { id: 'month', label: 'Month' },
-                  ]}
-                />
-            </div>
-            <div className="flex flex-wrap gap-2 text-xs">
-              <Legend color="bg-blue-50 text-blue-800 ring-1 ring-blue-100" label="Available" />
-              <Legend color="bg-navy-950 text-white" label="Booked" />
-              <Legend color="bg-slate-100 text-slate-600 ring-1 ring-slate-200" label="Blocked" />
-            </div>
-            {liveSchedule && view === 'week' ? (
-              <WeekView days={days} schedule={liveSchedule} bookings={bookings} onSelectDate={setPreviewDate} />
-            ) : null}
-            {liveSchedule && view === 'month' ? (
-              <MonthView schedule={liveSchedule} bookings={bookings} onSelectDate={setPreviewDate} />
-            ) : null}
-            </section>
-          </CalendarCollapsible>
-
-          <CalendarCollapsible
             title="Preview what candidates will see"
             description="Check candidate-visible slots for a date and service."
           >
@@ -507,160 +458,3 @@ function toSchedule(board: AvailabilityBoard, defaultDurationMin: number): Avail
   }
 }
 
-function Legend({ color, label }: { color: string; label: string }) {
-  return <span className={cn('rounded-full px-2.5 py-1 font-medium', color)}>{label}</span>
-}
-
-function WeekView({
-  days,
-  schedule,
-  bookings,
-  onSelectDate,
-}: {
-  days: Date[]
-  schedule: AvailabilitySchedule
-  bookings: Booking[]
-  onSelectDate: (ymd: string) => void
-}) {
-  return (
-    <>
-      <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
-        <div className="grid min-w-[860px] grid-cols-7 divide-x divide-slate-100">
-          {days.map((day) => {
-            const ymd = toISODate(day)
-            const periods = buildDayPeriods({
-              schedule,
-              bookings,
-              date: ymd,
-              durationMin: schedule.settings.defaultDurationMin,
-            })
-            return (
-              <button key={ymd} type="button" className="min-h-80 p-3 text-left" onClick={() => onSelectDate(ymd)}>
-                <p className="text-xs font-semibold uppercase text-slate-500">{weekdayShort(day)}</p>
-                <p className="text-sm font-semibold text-navy-950">{day.getDate()}</p>
-                <div className="mt-3 space-y-2">
-                  {periods.length === 0 ? <p className="text-xs text-slate-400">Unavailable</p> : null}
-                  {periods.map((period) => (
-                    <PeriodBar key={`${period.startMin}-${period.state}`} period={period} />
-                  ))}
-                </div>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-      <div className="space-y-3 md:hidden">
-        {days.map((day) => {
-          const ymd = toISODate(day)
-          const periods = buildDayPeriods({
-            schedule,
-            bookings,
-            date: ymd,
-            durationMin: schedule.settings.defaultDurationMin,
-          })
-          return (
-            <Card key={ymd} className="p-4">
-              <button type="button" className="w-full text-left" onClick={() => onSelectDate(ymd)}>
-                <p className="font-semibold text-navy-950">
-                  {weekdayShort(day)} {day.getDate()}
-                </p>
-                <div className="mt-3 space-y-2">
-                  {periods.map((period) => (
-                    <PeriodBar key={`${period.startMin}-${period.state}`} period={period} />
-                  ))}
-                </div>
-              </button>
-            </Card>
-          )
-        })}
-      </div>
-    </>
-  )
-}
-
-function PeriodBar({ period }: { period: CalendarPeriod }) {
-  const allDay = period.startMin <= 0 && period.endMin >= 24 * 60
-  return (
-    <div
-      className={cn(
-        'rounded-lg px-2 py-2 text-[11px] font-medium',
-        period.state === 'available' && 'bg-blue-50 text-blue-800',
-        period.state === 'booked' && 'bg-navy-950 text-white',
-        period.state === 'blocked' && 'bg-slate-100 text-slate-600',
-      )}
-    >
-      <p>
-        {allDay
-          ? 'All day'
-          : `${formatClock(minutesToTime(period.startMin))} → ${formatClock(minutesToTime(Math.min(period.endMin, 24 * 60 - 1)))}`}
-      </p>
-      <div className="mt-1 flex items-center justify-between gap-2">
-        <SlotBadge state={period.state} />
-        {period.label ? <span className="truncate opacity-80">{period.label}</span> : null}
-      </div>
-    </div>
-  )
-}
-
-function MonthView({
-  schedule,
-  bookings,
-  onSelectDate,
-}: {
-  schedule: AvailabilitySchedule
-  bookings: Booking[]
-  onSelectDate: (ymd: string) => void
-}) {
-  const start = startOfWeek(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
-  const cells = useMemo(() => Array.from({ length: 35 }, (_, index) => addDays(start, index)), [start])
-  const upcoming = generateUpcomingSlots(schedule, bookings, schedule.settings.defaultDurationMin, 40)
-
-  return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <div className="grid grid-cols-7 bg-slate-50 text-center text-xs font-semibold uppercase text-slate-500">
-        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-          <div key={day} className="px-2 py-2">
-            {day}
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-7">
-        {cells.map((day) => {
-          const ymd = toISODate(day)
-          const periods = buildDayPeriods({
-            schedule,
-            bookings,
-            date: ymd,
-            durationMin: schedule.settings.defaultDurationMin,
-          })
-          const hasSlots = upcoming.some((slot) => slot.date === ymd)
-          return (
-            <button
-              key={ymd}
-              type="button"
-              onClick={() => onSelectDate(ymd)}
-              className="min-h-24 border-t border-r border-slate-100 p-2 text-left"
-            >
-              <p className="text-xs font-medium text-slate-500">{day.getDate()}</p>
-              <div className="mt-1 flex flex-wrap gap-1">
-                {periods.slice(0, 3).map((period) => (
-                  <span
-                    key={`${period.startMin}-${period.state}`}
-                    className={cn(
-                      'h-2 w-2 rounded-full',
-                      period.state === 'available' && 'bg-blue-500',
-                      period.state === 'booked' && 'bg-navy-950',
-                      period.state === 'blocked' && 'bg-slate-400',
-                    )}
-                  />
-                ))}
-              </div>
-              {hasSlots ? <p className="mt-2 text-[10px] text-coral-700">Bookable</p> : null}
-              {sameDay(day, new Date()) ? <p className="text-[10px] text-slate-400">Today</p> : null}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
