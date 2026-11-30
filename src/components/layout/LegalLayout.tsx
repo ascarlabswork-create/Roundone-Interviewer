@@ -19,9 +19,9 @@ export function LegalLayout() {
     <div className="flex min-h-svh flex-col bg-paper">
       <header className="border-b border-navy-950/8 bg-paper/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Logo to={user ? '/interviewer/dashboard' : '/interviewer/login'} />
+          <Logo to={user ? '/interviewer/home' : '/interviewer/login'} />
           <Link
-            to={user ? '/interviewer/dashboard' : '/interviewer/login'}
+            to={user ? '/interviewer/home' : '/interviewer/login'}
             className="text-sm font-semibold text-slate-700 hover:text-navy-950"
           >
             {user ? 'Dashboard' : 'Sign in'}
