@@ -14,10 +14,10 @@ export function PublicLayout() {
     <div className="flex min-h-svh flex-col bg-paper">
       <header className="sticky top-0 z-40 border-b border-navy-950/8 bg-paper/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Logo to={onWelcome ? '/interviewer/welcome' : '/interviewer/home'} />
+          <Logo to={onWelcome ? '/interviewer/welcome' : '/interviewer/dashboard'} />
           <div className="flex items-center gap-3">
             {onWelcome ? null : (
-              <Link to="/interviewer/home" className="text-sm font-medium text-navy-950">
+              <Link to="/interviewer/dashboard" className="text-sm font-medium text-navy-950">
                 Dashboard
               </Link>
             )}

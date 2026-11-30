@@ -1,6 +1,6 @@
 import type { AppRole } from '../services/auth.ts'
 
-export const INTERVIEWER_HOME = '/interviewer/home'
+export const INTERVIEWER_HOME = '/interviewer/dashboard'
 export const INTERVIEWER_SETUP = '/interviewer/setup?step=professional'
 export const ADMIN_HOME = '/admin/dashboard'
 

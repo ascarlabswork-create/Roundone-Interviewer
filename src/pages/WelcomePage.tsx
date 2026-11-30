@@ -66,7 +66,7 @@ export function WelcomePage() {
   }, [account, hydrated])
 
   if (account && !needsInterviewWelcome(account)) {
-    return <Navigate to="/interviewer/home" replace />
+    return <Navigate to="/interviewer/dashboard" replace />
   }
 
   async function onSubmit(event: FormEvent) {
@@ -121,7 +121,7 @@ export function WelcomePage() {
       ])
       await refreshAccount()
       pushToast('Your interviewer profile is ready')
-      navigate('/interviewer/home')
+      navigate('/interviewer/dashboard')
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not save your interviewer profile.')
     } finally {
