@@ -4,7 +4,6 @@ import {
   CalendarDays,
   ClipboardList,
   IndianRupee,
-  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,7 +27,6 @@ import { NotificationBell } from './NotificationBell.tsx'
 import { ToastStack } from './PublicLayout.tsx'
 
 const navItems = [
-  { to: '/interviewer/home', label: 'Home', icon: Home },
   { to: '/interviewer/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/interviewer/bookings', label: 'Bookings', icon: ClipboardList },
   { to: '/interviewer/calendar', label: 'Calendar', icon: CalendarDays },
@@ -62,7 +60,7 @@ export function AppShell() {
         )}
       >
         <div className="flex h-16 items-center justify-between px-4">
-          <Logo to="/interviewer/home" />
+          <Logo to="/interviewer/dashboard" />
           <button
             type="button"
             className="rounded-xl p-2 text-slate-500 hover:bg-navy-950/5 hover:text-navy-950 lg:hidden"

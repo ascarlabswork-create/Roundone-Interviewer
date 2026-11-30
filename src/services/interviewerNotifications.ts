@@ -192,7 +192,7 @@ export function notificationHref(
     case 'feedback_ready':
       return '/interviewer/reviews'
     default:
-      return '/interviewer/home'
+      return '/interviewer/dashboard'
   }
 }
 
