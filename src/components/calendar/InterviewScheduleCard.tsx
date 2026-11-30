@@ -599,96 +599,110 @@ export function InterviewScheduleCard({
             title="Calendar View"
             description="Open the month grid to pick a day — stays closed until you need it."
           >
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-sm font-medium text-navy-950">{monthLabel}</p>
-              <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={saving}
-                  onClick={() => setMonthCursor((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={saving}
-                  onClick={() => setMonthCursor((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium uppercase tracking-wide text-slate-400">
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label) => (
-                <div key={label} className="py-1">
-                  {label}
-                </div>
-              ))}
-            </div>
-            <div className="mt-1 grid grid-cols-7 gap-1">
-              {monthCells.map((cell) => {
-                const kind = dateCalendarKind(cell.date, draft, customDates, blockedDates)
-                const isBlocked = blockedDates.has(cell.date)
-                const selected = cell.date === selectedDate
-                return (
-                  <button
-                    key={cell.date}
+            <div className="mx-auto w-full max-w-[17.5rem]">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-navy-950">{monthLabel}</p>
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <Button
                     type="button"
-                    disabled={saving || !cell.inMonth}
-                    onClick={() => selectDate(cell.date)}
-                    aria-label={
-                      isBlocked
-                        ? `${cell.date}, day off`
-                        : kind === 'custom'
-                          ? `${cell.date}, custom hours`
-                          : kind === 'available'
-                            ? `${cell.date}, available`
-                            : cell.date
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 w-7 px-0"
+                    disabled={saving}
+                    onClick={() =>
+                      setMonthCursor((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))
                     }
-                    className={cn(
-                      'relative aspect-square rounded-xl text-sm transition-all duration-200',
-                      !cell.inMonth && 'opacity-25',
-                      cell.inMonth && isBlocked && 'bg-rose-50 text-rose-700 line-through hover:bg-rose-100',
-                      cell.inMonth && !isBlocked && kind === 'available' && 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100',
-                      cell.inMonth && !isBlocked && kind === 'custom' && 'bg-navy-950 text-white shadow-md',
-                      cell.inMonth && !isBlocked && kind === 'unavailable' && 'bg-slate-50 text-slate-400 hover:bg-slate-100',
-                      cell.inMonth && kind === 'outside' && 'text-slate-300 hover:bg-slate-50',
-                      selected && 'ring-2 ring-coral-500 ring-offset-1',
-                    )}
                   >
-                    {cell.dayNumber}
-                    {cell.inMonth && !isBlocked && kind === 'available' ? (
-                      <span className="absolute bottom-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-emerald-500" />
-                    ) : null}
-                    {cell.inMonth && !isBlocked && kind === 'custom' ? (
-                      <span className="absolute bottom-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-gold-400" />
-                    ) : null}
-                    {cell.inMonth && isBlocked ? (
-                      <span className="absolute bottom-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-rose-500" />
-                    ) : null}
-                  </button>
-                )
-              })}
-            </div>
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 w-7 px-0"
+                    disabled={saving}
+                    onClick={() =>
+                      setMonthCursor((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))
+                    }
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
 
-            <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-600">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Available
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-navy-950" /> Custom time
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Day off
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-slate-300" /> No hours
-              </span>
+              <div className="grid grid-cols-7 gap-0.5 text-center text-[10px] font-medium text-slate-400">
+                {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((label, index) => (
+                  <div key={`${label}-${index}`} className="py-0.5">
+                    {label}
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-7 gap-0.5">
+                {monthCells.map((cell) => {
+                  const kind = dateCalendarKind(cell.date, draft, customDates, blockedDates)
+                  const isBlocked = blockedDates.has(cell.date)
+                  const selected = cell.date === selectedDate
+                  return (
+                    <button
+                      key={cell.date}
+                      type="button"
+                      disabled={saving || !cell.inMonth}
+                      onClick={() => selectDate(cell.date)}
+                      aria-label={
+                        isBlocked
+                          ? `${cell.date}, day off`
+                          : kind === 'custom'
+                            ? `${cell.date}, custom hours`
+                            : kind === 'available'
+                              ? `${cell.date}, available`
+                              : cell.date
+                      }
+                      className={cn(
+                        'relative flex h-8 w-full items-center justify-center rounded-md text-[11px] font-medium transition-colors',
+                        !cell.inMonth && 'opacity-25',
+                        cell.inMonth && isBlocked && 'bg-rose-50 text-rose-700 line-through hover:bg-rose-100',
+                        cell.inMonth &&
+                          !isBlocked &&
+                          kind === 'available' &&
+                          'bg-emerald-50 text-emerald-900 hover:bg-emerald-100',
+                        cell.inMonth && !isBlocked && kind === 'custom' && 'bg-navy-950 text-white',
+                        cell.inMonth &&
+                          !isBlocked &&
+                          kind === 'unavailable' &&
+                          'bg-slate-50 text-slate-400 hover:bg-slate-100',
+                        cell.inMonth && kind === 'outside' && 'text-slate-300 hover:bg-slate-50',
+                        selected && 'ring-1 ring-coral-500 ring-offset-1',
+                      )}
+                    >
+                      {cell.dayNumber}
+                      {cell.inMonth && !isBlocked && kind === 'available' ? (
+                        <span className="absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-emerald-500" />
+                      ) : null}
+                      {cell.inMonth && !isBlocked && kind === 'custom' ? (
+                        <span className="absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-gold-400" />
+                      ) : null}
+                      {cell.inMonth && isBlocked ? (
+                        <span className="absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-rose-500" />
+                      ) : null}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-[10px] text-slate-600">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Available
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-navy-950" /> Custom
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-rose-500" /> Day off
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-slate-300" /> No hours
+                </span>
+              </div>
             </div>
           </CollapsiblePanel>
 
