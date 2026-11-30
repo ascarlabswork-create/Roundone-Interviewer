@@ -12,6 +12,7 @@ import {
 import {
   addCommonWindow,
   applyCommonSlotsToDays,
+  commonSlotsAppliedToDays,
   buildMonthCells,
   countAvailableDays,
   countInclusiveDays,
@@ -159,7 +160,6 @@ export function InterviewScheduleCard({
     scheduleDraftFromAvailability(board.availableFrom, board.availableUntil, board.availability),
   )
   const [attempted, setAttempted] = useState(false)
-  const [applyFlash, setApplyFlash] = useState(false)
   const [applyError, setApplyError] = useState<string | null>(null)
   const [monthCursor, setMonthCursor] = useState(() => {
     const seed = board.availableFrom ? fromYMD(board.availableFrom) : new Date()
@@ -217,6 +217,7 @@ export function InterviewScheduleCard({
   const summary = scheduleSummary(draft, customDates, blockedDates)
   const selectedCount = countInclusiveDays(draft.from, draft.until)
   const availableCount = countAvailableDays(draft.from, draft.until, blockedDates)
+  const commonApplied = useMemo(() => commonSlotsAppliedToDays(draft), [draft])
   const monthCells = buildMonthCells(monthCursor)
   const monthLabel = monthCursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
   const selectedKind = dateCalendarKind(selectedDate, draft, customDates, blockedDates)
@@ -255,9 +256,11 @@ export function InterviewScheduleCard({
       return
     }
     setApplyError(null)
-    setDraft(applyCommonSlotsToDays(draft))
-    setApplyFlash(true)
-    window.setTimeout(() => setApplyFlash(false), 900)
+    const next = applyCommonSlotsToDays(draft)
+    setDraft(next)
+    if (!commonSlotsAppliedToDays(next)) {
+      setApplyError('Could not apply common hours. Check your slots and date range.')
+    }
   }
 
   async function persistScheduleIfNeeded() {
@@ -532,13 +535,20 @@ export function InterviewScheduleCard({
 
             <Button
               type="button"
-              className={cn('mt-4 w-full transition-transform duration-300', applyFlash && 'scale-[1.02]')}
-              disabled={saving}
+              className="mt-4 w-full"
+              variant={commonApplied ? 'secondary' : 'primary'}
+              disabled={saving || commonApplied}
               onClick={applyCommon}
             >
-              {applyFlash ? (
+              {commonApplied ? (
                 <span className="inline-flex items-center gap-2">
-                  <Check className="h-4 w-4" /> Applied
+                  <Check className="h-4 w-4" aria-hidden />
+                  Applied to{' '}
+                  {availableCount > 0
+                    ? excludedInRange.length > 0
+                      ? `${availableCount} open dates`
+                      : `all ${availableCount} dates`
+                    : 'date range'}
                 </span>
               ) : (
                 `Apply to ${

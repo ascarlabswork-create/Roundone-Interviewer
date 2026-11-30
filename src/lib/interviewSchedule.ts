@@ -184,6 +184,32 @@ function mergeWindows(existing: ScheduleWindow[], incoming: ScheduleWindow[]): S
   return merged
 }
 
+function windowTimesMatch(left: ScheduleWindow[], right: ScheduleWindow[]) {
+  if (left.length !== right.length) return false
+  return left.every((window, index) => {
+    const other = right[index]
+    return other && window.startTime === other.startTime && window.endTime === other.endTime
+  })
+}
+
+/** True when weekly `days` already match `commonWindows` for every weekday in the booking range. */
+export function commonSlotsAppliedToDays(draft: ScheduleDraft) {
+  if (validateCommonWindows(draft.commonWindows).length > 0) return false
+  if (!draft.from || !draft.until) return false
+
+  const targets = new Set(weekdaysInDateRange(draft.from, draft.until))
+  for (let weekday = 0; weekday < draft.days.length; weekday += 1) {
+    const day = draft.days[weekday]
+    const inTarget = targets.has(weekday)
+    if (inTarget) {
+      if (!day.enabled || !windowTimesMatch(day.windows, draft.commonWindows)) return false
+      continue
+    }
+    if (draft.applyMode === 'replace' && (day.enabled || day.windows.length > 0)) return false
+  }
+  return true
+}
+
 /** Puts common slots on every weekday that falls in the date range. */
 export function applyCommonSlotsToDays(draft: ScheduleDraft): ScheduleDraft {
   const commonErrors = validateCommonWindows(draft.commonWindows)
