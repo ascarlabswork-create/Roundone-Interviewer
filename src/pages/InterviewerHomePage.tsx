@@ -6,7 +6,8 @@ import { Card, EmptyState, ErrorState, Skeleton } from '../components/ui/primiti
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
 import { formatDateShortInZone, formatTimeInZone } from '../lib/dates.ts'
 import { useAsync } from '../lib/useAsync.ts'
-import { acceptBookingForInterview, interviewConfirmedCopy, type AcceptedInterview } from '../services/bookingRealtime.ts'
+import { interviewConfirmedCopy } from '../components/interview/JoinInterviewControls.tsx'
+import { acceptBookingForInterview, type AcceptedInterview } from '../services/bookingRealtime.ts'
 import { loadMyInterviewBoard } from '../services/interviewSessions.ts'
 import { pendingBookingRequests } from '../services/interviewerDashboard.ts'
 import {
