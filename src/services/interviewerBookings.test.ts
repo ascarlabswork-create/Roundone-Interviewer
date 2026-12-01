@@ -84,4 +84,20 @@ describe('parseBooking', () => {
     expect(parseBooking({ ...DB_ROW, id: null })).toBeNull()
     expect(parseBooking({ ...DB_ROW, interviewer_profile_id: null })).toBeNull()
   })
+
+  it('reads the candidate name from the embedded profile when present', () => {
+    const booking = parseBooking({
+      ...DB_ROW,
+      candidate_profiles: {
+        target_role: 'Backend Engineer',
+        candidate_level: 'Mid',
+        profiles: { full_name: 'Asha Verma' },
+        candidate_skills: [{ skill: 'TypeScript' }, { skill: 'Postgres' }],
+      },
+    })
+    expect(booking?.candidate.name).toBe('Asha Verma')
+    expect(booking?.candidate.targetRole).toBe('Backend Engineer')
+    expect(booking?.candidate.candidateLevel).toBe('Mid')
+    expect(booking?.candidate.skills).toEqual(['TypeScript', 'Postgres'])
+  })
 })

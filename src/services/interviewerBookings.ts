@@ -86,9 +86,14 @@ const BOOKING_COLUMNS = [
   'updated_at',
 ].join(', ')
 
+const CANDIDATE_EMBED =
+  'candidate_profiles ( target_role, candidate_level, profiles ( full_name ), candidate_skills ( skill ) )'
+
+const BOOKING_SELECT_WITH_CANDIDATE = `${BOOKING_COLUMNS}, interviewer_services ( name, interview_type, duration_min ), ${CANDIDATE_EMBED}`
+
 const BOOKING_SELECT_CORE = `${BOOKING_COLUMNS}, interviewer_services ( name, interview_type, duration_min )`
 
-const BOOKING_SELECTS = [BOOKING_SELECT_CORE, BOOKING_COLUMNS] as const
+const BOOKING_SELECTS = [BOOKING_SELECT_WITH_CANDIDATE, BOOKING_SELECT_CORE, BOOKING_COLUMNS] as const
 
 const SUMMARY_SELECT = 'booking_id, candidate_profile_id, display_name, target_role, candidate_level, skills'
 
@@ -190,6 +195,38 @@ function emptyCandidate(candidateProfileId: string): InterviewerBookingCandidate
   }
 }
 
+function readSkillList(value: unknown) {
+  if (!Array.isArray(value)) return [] as string[]
+  const skills: string[] = []
+  for (const item of value) {
+    if (typeof item === 'string' && item.trim()) {
+      skills.push(item.trim())
+      continue
+    }
+    const row = asRecord(item)
+    const skill = row ? readString(row, 'skill') : null
+    if (skill?.trim()) skills.push(skill.trim())
+  }
+  return skills
+}
+
+function candidateFromEmbed(
+  candidateProfileId: string,
+  value: unknown,
+): InterviewerBookingCandidate {
+  const profileRow = asRecord(value)
+  if (!profileRow) return emptyCandidate(candidateProfileId)
+  const identity = asRecord(profileRow.profiles)
+  const name = identity ? readString(identity, 'full_name')?.trim() : null
+  return {
+    candidateProfileId,
+    name: name || 'Candidate',
+    targetRole: readString(profileRow, 'target_role'),
+    candidateLevel: readString(profileRow, 'candidate_level'),
+    skills: readSkillList(profileRow.candidate_skills),
+  }
+}
+
 function parseSummary(value: unknown): BookingCandidateSummary | null {
   const row = asRecord(value)
   if (!row) return null
@@ -207,17 +244,20 @@ function parseSummary(value: unknown): BookingCandidateSummary | null {
   }
 }
 
-function candidateFromSummary(
-  candidateProfileId: string,
+function mergeCandidate(
+  existing: InterviewerBookingCandidate,
   summary: BookingCandidateSummary | undefined,
 ): InterviewerBookingCandidate {
-  if (!summary) return emptyCandidate(candidateProfileId)
+  if (!summary) return existing
+  const summaryName = summary.display_name.trim()
+  const preferSummaryName = Boolean(summaryName) && summaryName !== 'Candidate'
+  const preferExistingName = existing.name.trim() && existing.name !== 'Candidate'
   return {
-    candidateProfileId: summary.candidate_profile_id,
-    name: summary.display_name.trim() || 'Candidate',
-    targetRole: summary.target_role,
-    candidateLevel: summary.candidate_level,
-    skills: summary.skills,
+    candidateProfileId: summary.candidate_profile_id || existing.candidateProfileId,
+    name: preferSummaryName ? summaryName : preferExistingName ? existing.name : summaryName || existing.name || 'Candidate',
+    targetRole: summary.target_role ?? existing.targetRole,
+    candidateLevel: summary.candidate_level ?? existing.candidateLevel,
+    skills: summary.skills.length > 0 ? summary.skills : existing.skills,
   }
 }
 
@@ -287,7 +327,7 @@ export function parseBooking(value: unknown): InterviewerBooking | null {
     updatedAt,
     serviceName: (service && readString(service, 'name')) || 'Interview',
     interviewType: (service && readString(service, 'interview_type')) || 'Interview',
-    candidate: emptyCandidate(candidateProfileId),
+    candidate: candidateFromEmbed(candidateProfileId, row.candidate_profiles),
   }
 }
 
@@ -309,7 +349,7 @@ async function getSummariesByBookingId(bookingIds: string[]) {
 function mergeSummaries(bookings: InterviewerBooking[], summaries: Map<string, BookingCandidateSummary>) {
   return bookings.map((booking) => ({
     ...booking,
-    candidate: candidateFromSummary(booking.candidateProfileId, summaries.get(booking.id)),
+    candidate: mergeCandidate(booking.candidate, summaries.get(booking.id)),
   }))
 }
 
