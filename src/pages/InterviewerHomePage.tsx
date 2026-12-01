@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { JoinInterviewControls } from '../components/interview/JoinInterviewControls.tsx'
 import { Button } from '../components/ui/Button.tsx'
 import { SlideOver } from '../components/ui/dashboard.tsx'
@@ -8,12 +8,15 @@ import { Card, EmptyState, ErrorState, FieldLabel, Skeleton, TextInput } from '.
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
 import { formatDateShortInZone, formatTimeInZone } from '../lib/dates.ts'
 import { useAsync } from '../lib/useAsync.ts'
+import { acceptBookingForInterview, interviewConfirmedCopy, type AcceptedInterview } from '../services/bookingRealtime.ts'
 import { loadMyInterviewBoard } from '../services/interviewSessions.ts'
+import { pendingBookingRequests } from '../services/interviewerDashboard.ts'
 import {
   BOOKING_ALREADY_UPDATED,
   bookingsForTab,
   canRescheduleBooking,
   listMyBookableSlots,
+  rejectBooking,
   rescheduleMyBooking,
   type BookableSlotRow,
   type InterviewerBooking,
@@ -41,6 +44,7 @@ function CandidateLine({ booking }: { booking: InterviewerBooking }) {
 
 export function InterviewerHomePage() {
   const { account } = useSession()
+  const navigate = useNavigate()
   const { pushToast } = useToast()
   const board = useAsync(() => loadMyInterviewBoard(), [])
   const [rescheduleFor, setRescheduleFor] = useState<InterviewerBooking | null>(null)
@@ -50,18 +54,22 @@ export function InterviewerHomePage() {
   const [actingId, setActingId] = useState<string | null>(null)
 
   const firstName = account?.profile?.full_name?.split(' ')[0] ?? 'there'
+  const pending = useMemo(() => {
+    if (board.status !== 'success') return []
+    return sortUpcoming(pendingBookingRequests(board.data.bookings))
+  }, [board])
   const upcoming = useMemo(() => {
     if (board.status !== 'success') return []
     return sortUpcoming(bookingsForTab(board.data.bookings, 'upcoming'))
   }, [board])
   const sessions = board.status === 'success' ? board.data.sessions : new Map()
 
-  async function runRescheduleAction(id: string, action: () => Promise<unknown>, successMessage: string) {
+  async function runBookingAction(id: string, action: () => Promise<unknown>, successMessage: string | (() => string)) {
     setActingId(id)
     try {
       await action()
       void markBookingNotificationsRead(id).catch(() => {})
-      pushToast(successMessage)
+      pushToast(typeof successMessage === 'function' ? successMessage() : successMessage)
       board.reload()
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'Could not update this booking.'
@@ -70,6 +78,22 @@ export function InterviewerHomePage() {
     } finally {
       setActingId(null)
     }
+  }
+
+  async function onConfirm(id: string) {
+    const accepted: { result: AcceptedInterview | null } = { result: null }
+    await runBookingAction(
+      id,
+      async () => {
+        accepted.result = await acceptBookingForInterview(id)
+      },
+      () => (accepted.result ? interviewConfirmedCopy(accepted.result.booking) : 'Interview confirmed'),
+    )
+    if (accepted.result?.lobbyOpen) navigate(accepted.result.callPath)
+  }
+
+  async function onReject(id: string) {
+    await runBookingAction(id, () => rejectBooking(id), 'Booking rejected')
   }
 
   async function loadRescheduleSlots(booking: InterviewerBooking, date: string) {
@@ -94,7 +118,7 @@ export function InterviewerHomePage() {
   async function onReschedulePick(startsAtUtc: string) {
     if (!rescheduleFor) return
     const booking = rescheduleFor
-    await runRescheduleAction(
+    await runBookingAction(
       booking.id,
       () => rescheduleMyBooking(booking.id, startsAtUtc, booking.displayTimezone),
       'Booking rescheduled',
@@ -106,8 +130,61 @@ export function InterviewerHomePage() {
     <div className="space-y-6">
       <ExpertsPageHero
         title={`Welcome, ${firstName}`}
-        subtitle="Upcoming interviews — join on time or reschedule to another open slot."
+        subtitle="Review new requests, join confirmed sessions, or reschedule when needed."
       />
+
+      <section className="rounded-2xl border border-amber-200/80 bg-amber-50/40 p-4 shadow-sm backdrop-blur sm:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-navy-950">New booking requests</h2>
+          <Link to="/interviewer/bookings?tab=pending" className="text-sm font-medium text-coral-700 hover:text-coral-800">
+            View all pending
+          </Link>
+        </div>
+
+        {board.status === 'loading' ? <Skeleton className="h-28" /> : null}
+        {board.status === 'error' ? <ErrorState body={board.error} onRetry={board.reload} /> : null}
+
+        {board.status === 'success' && pending.length === 0 ? (
+          <p className="text-sm text-slate-600">No requests waiting for your confirmation.</p>
+        ) : null}
+
+        {board.status === 'success' && pending.length > 0 ? (
+          <ul className="space-y-3">
+            {pending.map((booking) => {
+              const locked = actingId !== null
+              const busy = actingId === booking.id
+              const showReschedule = canRescheduleBooking(booking)
+              return (
+                <li key={booking.id}>
+                  <Card className="border-amber-100/80 bg-white p-4 sm:p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <CandidateLine booking={booking} />
+                      <LiveBookingStatusBadge status={booking.status} />
+                    </div>
+                    <p className="mt-3 text-sm text-slate-600">
+                      {formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)} ·{' '}
+                      {formatTimeInZone(booking.startsAtUtc, booking.displayTimezone)}
+                    </p>
+                    <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                      <Button size="md" disabled={locked} onClick={() => void onConfirm(booking.id)}>
+                        {busy ? 'Confirming…' : 'Confirm booking'}
+                      </Button>
+                      <Button size="md" variant="outline" disabled={locked} onClick={() => void onReject(booking.id)}>
+                        Reject
+                      </Button>
+                      {showReschedule ? (
+                        <Button size="md" variant="ghost" disabled={locked} onClick={() => openReschedule(booking)}>
+                          Reschedule
+                        </Button>
+                      ) : null}
+                    </div>
+                  </Card>
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
+      </section>
 
       <section className="rounded-2xl border border-navy-950/8 bg-white/60 p-4 shadow-sm backdrop-blur sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -124,7 +201,11 @@ export function InterviewerHomePage() {
           <Card className="border-dashed bg-white/80 p-2">
             <EmptyState
               title="No upcoming interviews"
-              body="When a session is confirmed, it will show here with join and reschedule options."
+              body={
+                pending.length > 0
+                  ? 'Confirm a request above to move it here for join and reschedule.'
+                  : 'When a session is confirmed, it will show here with join and reschedule options.'
+              }
             />
           </Card>
         ) : null}
