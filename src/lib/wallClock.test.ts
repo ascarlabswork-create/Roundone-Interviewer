@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clock24hFromParts, clockPartsFrom24h } from './dates.ts'
+import { commonWindowOrderError, validateCommonWindows } from './interviewSchedule.ts'
 
 describe('wall clock conversion', () => {
   it.each([
@@ -14,5 +15,25 @@ describe('wall clock conversion', () => {
   ] as const)('round-trips %s as %s %s:%s', (stored, hour12, minute, period, back) => {
     expect(clockPartsFrom24h(stored)).toEqual({ hour12, minute, period })
     expect(clock24hFromParts(hour12, minute, period)).toBe(back)
+  })
+})
+
+describe('common window order', () => {
+  it('accepts same-day morning to evening', () => {
+    expect(commonWindowOrderError({ id: null, startTime: '09:00', endTime: '22:00' }, 1)).toBeNull()
+  })
+
+  it('rejects 11 PM → 12 PM with an AM/PM hint', () => {
+    const message = commonWindowOrderError({ id: null, startTime: '23:00', endTime: '12:00' }, 2)
+    expect(message).toMatch(/Slot 2/)
+    expect(message).toMatch(/noon|AM\/PM|AM for midnight/i)
+  })
+
+  it('lists the bad slot when applying common hours', () => {
+    const errors = validateCommonWindows([
+      { id: null, startTime: '09:00', endTime: '22:00' },
+      { id: null, startTime: '23:00', endTime: '12:00' },
+    ])
+    expect(errors.some((error) => error.includes('Slot 2'))).toBe(true)
   })
 })

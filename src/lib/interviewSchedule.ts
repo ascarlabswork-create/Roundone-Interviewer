@@ -1,5 +1,5 @@
 import { WEEKDAY_LABELS, WEEKDAY_ORDER } from '../data/catalogs.ts'
-import { addDays, fromYMD, minutesToTime, timeToMinutes, toISODate } from './dates.ts'
+import { addDays, formatClock, fromYMD, minutesToTime, timeToMinutes, toISODate } from './dates.ts'
 import { isDateWithinRange, validateAvailableRange } from './slots.ts'
 
 export const DEFAULT_RANGE_START = '10:00'
@@ -147,15 +147,32 @@ function windowsOverlap(windows: ScheduleWindow[]) {
   return false
 }
 
+/** Same-day hours only: end must be later than start (overnight ranges are not supported). */
+export function commonWindowOrderError(window: ScheduleWindow, slotNumber: number): string | null {
+  const start = timeToMinutes(window.startTime)
+  const end = timeToMinutes(window.endTime)
+  if (start < end) return null
+  const startLabel = formatClock(window.startTime)
+  const endLabel = formatClock(window.endTime)
+  if (end === 12 * 60 && start >= 12 * 60) {
+    return `Slot ${slotNumber}: ${startLabel} → ${endLabel} is invalid. 12:00 PM is noon — use AM for midnight, or set the start to AM (for example 11:00 AM → 12:00 PM).`
+  }
+  if (end === 0) {
+    return `Slot ${slotNumber}: ${startLabel} → ${endLabel} is invalid. Overnight slots are not supported — end before midnight (by 11:59 PM).`
+  }
+  return `Slot ${slotNumber}: end (${endLabel}) must be after start (${startLabel}) on the same day. Check AM/PM.`
+}
+
 export function validateCommonWindows(windows: ScheduleWindow[]) {
   const errors: string[] = []
   if (windows.length === 0) {
     errors.push('Add at least one common time slot before applying.')
     return errors
   }
-  if (windows.some((window) => timeToMinutes(window.startTime) >= timeToMinutes(window.endTime))) {
-    errors.push('Each common slot must end after it starts.')
-  }
+  windows.forEach((window, index) => {
+    const orderError = commonWindowOrderError(window, index + 1)
+    if (orderError) errors.push(orderError)
+  })
   if (windowsOverlap(windows)) {
     errors.push('Common time slots overlap. Adjust the ranges first.')
   }
@@ -286,6 +303,7 @@ export function updateCommonWindow(
 export function addCommonWindow(draft: ScheduleDraft): ScheduleDraft {
   const last = draft.commonWindows[draft.commonWindows.length - 1]
   const start = last ? timeToMinutes(last.endTime) : timeToMinutes(DEFAULT_RANGE_START)
+  // Keep a same-day hour that still ends before midnight.
   const end = Math.min(start + 60, 23 * 60 + 59)
   if (end <= start) return draft
   return setCommonWindows(draft, [
@@ -377,9 +395,12 @@ export function validateScheduleDraft(draft: ScheduleDraft, today = toISODate(ne
       errors.push(`${WEEKDAY_LABELS[weekday]} needs a start and end time.`)
       continue
     }
-    if (day.windows.some((window) => timeToMinutes(window.startTime) >= timeToMinutes(window.endTime))) {
-      errors.push(`${WEEKDAY_LABELS[weekday]} must end after it starts.`)
-    }
+    day.windows.forEach((window, index) => {
+      const orderError = commonWindowOrderError(window, index + 1)
+      if (orderError) {
+        errors.push(`${WEEKDAY_LABELS[weekday]} — ${orderError.replace(/^Slot \d+: /, '')}`)
+      }
+    })
     if (windowsOverlap(day.windows)) {
       errors.push(`${WEEKDAY_LABELS[weekday]} has overlapping times.`)
     }

@@ -22,6 +22,7 @@ import {
   scheduleDraftFromAvailability,
   scheduleSummary,
   updateCommonWindow,
+  commonWindowOrderError,
   validateCommonWindows,
   validateScheduleDraft,
   type ScheduleDraft,
@@ -285,9 +286,14 @@ export function InterviewScheduleCard({
       setDateMessage('Add at least one time slot for this date.')
       return
     }
-    if (dateWindows.some((window) => timeToMinutes(window.startTime) >= timeToMinutes(window.endTime))) {
-      setDateMessage('Each slot must end after it starts.')
-      return
+    {
+      const badSlot = dateWindows
+        .map((window, index) => commonWindowOrderError(window, index + 1))
+        .find(Boolean)
+      if (badSlot) {
+        setDateMessage(badSlot)
+        return
+      }
     }
     setDateSaving(true)
     setDateMessage(null)
@@ -489,38 +495,48 @@ export function InterviewScheduleCard({
               These hours repeat on every open day in your range (days off stay closed). Set the slots, then press Apply.
             </p>
             <div className="space-y-2">
-              {draft.commonWindows.map((window, index) => (
-                <div
-                  key={`common-${index}`}
-                  className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 transition-colors duration-200 hover:border-navy-950/20"
-                >
-                  <span className="min-w-20 text-xs font-medium text-slate-500">Slot {index + 1}</span>
-                  <ClockTimeInput
-                    value={window.startTime}
-                    disabled={saving}
-                    aria-label={`Common slot ${index + 1} start`}
-                    onChange={(startTime) => setDraft((current) => updateCommonWindow(current, index, { startTime }))}
-                  />
-                  <span className="text-sm text-slate-400">to</span>
-                  <ClockTimeInput
-                    value={window.endTime}
-                    disabled={saving}
-                    aria-label={`Common slot ${index + 1} end`}
-                    onChange={(endTime) => setDraft((current) => updateCommonWindow(current, index, { endTime }))}
-                  />
-                  {draft.commonWindows.length > 1 ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={saving}
-                      onClick={() => setDraft((current) => removeCommonWindow(current, index))}
+              {draft.commonWindows.map((window, index) => {
+                const slotError = commonWindowOrderError(window, index + 1)
+                return (
+                  <div key={`common-${index}`} className="space-y-1.5">
+                    <div
+                      className={cn(
+                        'flex flex-wrap items-center gap-2 rounded-xl border bg-white px-3 py-2.5 transition-colors duration-200',
+                        slotError
+                          ? 'border-red-300 hover:border-red-400'
+                          : 'border-slate-200 hover:border-navy-950/20',
+                      )}
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  ) : null}
-                </div>
-              ))}
+                      <span className="min-w-20 text-xs font-medium text-slate-500">Slot {index + 1}</span>
+                      <ClockTimeInput
+                        value={window.startTime}
+                        disabled={saving}
+                        aria-label={`Common slot ${index + 1} start`}
+                        onChange={(startTime) => setDraft((current) => updateCommonWindow(current, index, { startTime }))}
+                      />
+                      <span className="text-sm text-slate-400">to</span>
+                      <ClockTimeInput
+                        value={window.endTime}
+                        disabled={saving}
+                        aria-label={`Common slot ${index + 1} end`}
+                        onChange={(endTime) => setDraft((current) => updateCommonWindow(current, index, { endTime }))}
+                      />
+                      {draft.commonWindows.length > 1 ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={saving}
+                          onClick={() => setDraft((current) => removeCommonWindow(current, index))}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      ) : null}
+                    </div>
+                    {slotError ? <p className="px-1 text-xs text-red-600">{slotError}</p> : null}
+                  </div>
+                )
+              })}
             </div>
 
             <button
