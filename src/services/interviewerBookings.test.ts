@@ -100,4 +100,23 @@ describe('parseBooking', () => {
     expect(booking?.candidate.candidateLevel).toBe('Mid')
     expect(booking?.candidate.skills).toEqual(['TypeScript', 'Postgres'])
   })
+
+  it('prefers matching preference skills over the full candidate_skills list', () => {
+    const booking = parseBooking({
+      ...DB_ROW,
+      candidate_profiles: {
+        target_role: 'AI Engineer',
+        candidate_level: 'Mid',
+        profiles: { full_name: 'harithaathmakuri' },
+        candidate_skills: [
+          { skill: 'data base' },
+          { skill: 'database' },
+          { skill: 'Java' },
+          { skill: 'Python' },
+        ],
+        candidate_preferences: { skills: ['Python', 'Java'] },
+      },
+    })
+    expect(booking?.candidate.skills).toEqual(['Python', 'Java'])
+  })
 })

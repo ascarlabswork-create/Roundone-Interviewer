@@ -87,7 +87,7 @@ const BOOKING_COLUMNS = [
 ].join(', ')
 
 const CANDIDATE_EMBED =
-  'candidate_profiles ( target_role, candidate_level, profiles ( full_name ), candidate_skills ( skill ) )'
+  'candidate_profiles ( target_role, candidate_level, profiles ( full_name ), candidate_skills ( skill ), candidate_preferences ( skills ) )'
 
 const BOOKING_SELECT_WITH_CANDIDATE = `${BOOKING_COLUMNS}, interviewer_services ( name, interview_type, duration_min ), ${CANDIDATE_EMBED}`
 
@@ -210,6 +210,14 @@ function readSkillList(value: unknown) {
   return skills
 }
 
+function preferenceSkillsFromEmbed(value: unknown) {
+  const preferences = asRecord(value)
+  if (!preferences) return [] as string[]
+  return readStringArray(preferences.skills)
+    .map((skill) => skill.trim())
+    .filter(Boolean)
+}
+
 function candidateFromEmbed(
   candidateProfileId: string,
   value: unknown,
@@ -218,12 +226,16 @@ function candidateFromEmbed(
   if (!profileRow) return emptyCandidate(candidateProfileId)
   const identity = asRecord(profileRow.profiles)
   const name = identity ? readString(identity, 'full_name')?.trim() : null
+  // Prefer Find/matching preferences over the full profile skill table so
+  // resume-accepted extras do not appear on interviewer bookings.
+  const preferenceSkills = preferenceSkillsFromEmbed(profileRow.candidate_preferences)
+  const profileSkills = readSkillList(profileRow.candidate_skills)
   return {
     candidateProfileId,
     name: name || 'Candidate',
     targetRole: readString(profileRow, 'target_role'),
     candidateLevel: readString(profileRow, 'candidate_level'),
-    skills: readSkillList(profileRow.candidate_skills),
+    skills: preferenceSkills.length > 0 ? preferenceSkills : profileSkills,
   }
 }
 
@@ -257,7 +269,9 @@ function mergeCandidate(
     name: preferSummaryName ? summaryName : preferExistingName ? existing.name : summaryName || existing.name || 'Candidate',
     targetRole: summary.target_role ?? existing.targetRole,
     candidateLevel: summary.candidate_level ?? existing.candidateLevel,
-    skills: summary.skills.length > 0 ? summary.skills : existing.skills,
+    // Embed already prefers matching preferences; keep those over the summary
+    // aggregate which historically listed every candidate_skills row.
+    skills: existing.skills.length > 0 ? existing.skills : summary.skills,
   }
 }
 
