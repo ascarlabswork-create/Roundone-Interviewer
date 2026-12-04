@@ -57,6 +57,9 @@ export {
 } from './interviewerServices.ts'
 export {
   BOOKING_BUFFER_MINUTES,
+  clearAvailabilityProfileIdCache,
+  clearBlockedTimesOnDate,
+  clearCustomSlotsOnDate,
   createAvailability,
   createBlockedTime,
   createCustomSlot,
@@ -69,6 +72,7 @@ export {
   getMyCustomSlots,
   getMyTimezone,
   loadMyAvailabilityBoard,
+  replaceCustomSlotsOnDate,
   replaceMyCustomSlots,
   replaceMyWeeklyAvailability,
   updateAvailability,

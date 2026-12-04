@@ -281,7 +281,7 @@ export function DashboardPage() {
             View Bookings
           </Link>
         </div>
-        {board.status === 'loading' ? <Skeleton className="h-28" /> : null}
+        {board.status === 'loading' && !board.data ? <Skeleton className="h-28" /> : null}
         {board.status === 'error' ? <SectionError body={board.error} onRetry={board.reload} /> : null}
         {board.status === 'success' && pending.length === 0 ? (
           <p className="text-sm text-slate-500">No pending booking requests</p>
@@ -337,7 +337,7 @@ export function DashboardPage() {
             View all
           </Link>
         </div>
-        {board.status === 'loading' ? <Skeleton className="h-40" /> : null}
+        {board.status === 'loading' && !board.data ? <Skeleton className="h-40" /> : null}
         {board.status === 'error' ? <SectionError body={board.error} onRetry={board.reload} /> : null}
         {board.status === 'success' && upcoming.length === 0 ? (
           <p className="text-sm text-slate-500">No upcoming interviews</p>
@@ -411,7 +411,7 @@ export function DashboardPage() {
             View all
           </Link>
         </div>
-        {board.status === 'loading' ? <Skeleton className="h-28" /> : null}
+        {board.status === 'loading' && !board.data ? <Skeleton className="h-28" /> : null}
         {board.status === 'error' ? <SectionError body={board.error} onRetry={board.reload} /> : null}
         {board.status === 'success' && completed.length === 0 ? (
           <p className="text-sm text-slate-500">No completed interviews yet</p>
@@ -478,7 +478,7 @@ export function DashboardPage() {
               </Button>
             </Link>
           </div>
-          {earnings.status === 'loading' ? <Skeleton className="mt-4 h-24" /> : null}
+          {earnings.status === 'loading' && !earnings.data ? <Skeleton className="mt-4 h-24" /> : null}
           {earnings.status === 'error' ? <div className="mt-4"><SectionError body={earnings.error} onRetry={earnings.reload} /></div> : null}
           {earnings.status === 'success' && earnings.data.completedCount === 0 ? (
             <p className="mt-4 text-sm text-slate-500">No earnings yet</p>
@@ -515,7 +515,7 @@ export function DashboardPage() {
               </Button>
             </Link>
           </div>
-          {reviews.status === 'loading' ? <Skeleton className="mt-4 h-24" /> : null}
+          {reviews.status === 'loading' && !reviews.data ? <Skeleton className="mt-4 h-24" /> : null}
           {reviews.status === 'error' ? <div className="mt-4"><SectionError body={reviews.error} onRetry={reviews.reload} /></div> : null}
           {reviews.status === 'success' && reviews.data.count === 0 ? (
             <p className="mt-4 text-sm text-slate-500">No public reviews yet</p>
@@ -566,7 +566,7 @@ export function DashboardPage() {
           </Card>
           <Card className="p-4">
             <p className="text-sm text-slate-500">Services</p>
-            {services.status === 'loading' ? <Skeleton className="mt-2 h-6 w-32" /> : null}
+            {services.status === 'loading' && !services.data ? <Skeleton className="mt-2 h-6 w-32" /> : null}
             {services.status === 'error' ? (
               <SectionError body={services.error} onRetry={services.reload} />
             ) : null}
@@ -584,7 +584,7 @@ export function DashboardPage() {
           </Card>
           <Card className="p-4">
             <p className="text-sm text-slate-500">Availability</p>
-            {availability.status === 'loading' ? <Skeleton className="mt-2 h-6 w-28" /> : null}
+            {availability.status === 'loading' && !availability.data ? <Skeleton className="mt-2 h-6 w-28" /> : null}
             {availability.status === 'error' ? (
               <SectionError body={availability.error} onRetry={availability.reload} />
             ) : null}
@@ -627,7 +627,7 @@ export function DashboardPage() {
             </Link>
           </div>
         </div>
-        {notifications.status === 'loading' ? <Skeleton className="h-24" /> : null}
+        {notifications.status === 'loading' && !notifications.data ? <Skeleton className="h-24" /> : null}
         {notifications.status === 'error' ? (
           <SectionError body={notifications.error} onRetry={notifications.reload} />
         ) : null}

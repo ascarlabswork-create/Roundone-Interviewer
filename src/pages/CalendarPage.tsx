@@ -6,16 +6,16 @@ import type { ScheduleDraft } from '../lib/interviewSchedule.ts'
 import { isDateWithinRange } from '../lib/slots.ts'
 import { useAsync } from '../lib/useAsync.ts'
 import {
-  createAvailability,
+  clearBlockedTimesOnDate,
+  clearCustomSlotsOnDate,
   createBlockedTime,
-  createCustomSlot,
-  deleteAvailability,
-  deleteBlockedTime,
-  deleteCustomSlot,
-  loadMyAvailabilityBoard,
   describeAvailableRange,
+  loadMyAvailabilityBoard,
+  replaceCustomSlotsOnDate,
+  replaceMyWeeklyAvailability,
   updateMyAvailableRange,
   type AvailabilityBoard,
+  type AvailabilityWindowInput,
 } from '../services/interviewerAvailability.ts'
 import { useToast } from '../state/toast.tsx'
 
@@ -54,40 +54,30 @@ export function CalendarPage() {
   async function onSaveSchedule(draft: ScheduleDraft) {
     if (!board) return
     await runMutation(async () => {
-      await updateMyAvailableRange({
-        availableFrom: draft.from || null,
-        availableUntil: draft.until || null,
-      })
-      for (const row of board.availability) {
-        await deleteAvailability(row.id)
-      }
+      const windows: AvailabilityWindowInput[] = []
       for (const [weekday, day] of draft.days.entries()) {
         if (!day.enabled) continue
         for (const window of day.windows) {
-          await createAvailability({
+          windows.push({
             weekday: weekday as 0 | 1 | 2 | 3 | 4 | 5 | 6,
             startTime: window.startTime,
             endTime: window.endTime,
           })
         }
       }
+      // Range + weekly windows: three round-trips total (range update, delete-all, insert-all).
+      await updateMyAvailableRange({
+        availableFrom: draft.from || null,
+        availableUntil: draft.until || null,
+      })
+      await replaceMyWeeklyAvailability(windows)
     }, 'Interview schedule saved')
   }
 
   async function onSaveDateCustom(date: string, windows: Array<{ startTime: string; endTime: string }>) {
     if (!board) return
     try {
-      const existing = board.customSlots.filter((slot) => slot.on_date === date)
-      for (const slot of existing) {
-        await deleteCustomSlot(slot.id)
-      }
-      for (const window of windows) {
-        await createCustomSlot({
-          onDate: date,
-          startTime: window.startTime,
-          endTime: window.endTime,
-        })
-      }
+      await replaceCustomSlotsOnDate(date, windows)
       await refreshBoard()
       pushToast('Custom hours saved for that date')
     } catch (caught) {
@@ -100,10 +90,7 @@ export function CalendarPage() {
   async function onResetDateCustom(date: string) {
     if (!board) return
     try {
-      const existing = board.customSlots.filter((slot) => slot.on_date === date)
-      for (const slot of existing) {
-        await deleteCustomSlot(slot.id)
-      }
+      await clearCustomSlotsOnDate(date)
       await refreshBoard()
       pushToast('Custom hours cleared for that date')
     } catch (caught) {
@@ -115,25 +102,14 @@ export function CalendarPage() {
 
   async function onBlockDate(date: string) {
     try {
-      // Always read latest board — range may have just been auto-saved before this call.
       const latest = await loadMyAvailabilityBoard()
       setBoard(latest)
-      if (
-        !isDateWithinRange(date, latest.availableFrom, latest.availableUntil)
-      ) {
+      if (!isDateWithinRange(date, latest.availableFrom, latest.availableUntil)) {
         throw new Error(
           `Save a date range that includes this day first (${describeAvailableRange(latest)}).`,
         )
       }
-      // Replace any partial blocks and clear custom hours so the day is fully closed.
-      const existingBlocks = latest.blockedTimes.filter((item) => item.on_date === date)
-      for (const item of existingBlocks) {
-        await deleteBlockedTime(item.id)
-      }
-      const existingCustom = latest.customSlots.filter((slot) => slot.on_date === date)
-      for (const slot of existingCustom) {
-        await deleteCustomSlot(slot.id)
-      }
+      await Promise.all([clearBlockedTimesOnDate(date), clearCustomSlotsOnDate(date)])
       await createBlockedTime({
         onDate: date,
         allDay: true,
@@ -150,12 +126,7 @@ export function CalendarPage() {
 
   async function onUnblockDate(date: string) {
     try {
-      const latest = await loadMyAvailabilityBoard()
-      setBoard(latest)
-      const existingBlocks = latest.blockedTimes.filter((item) => item.on_date === date)
-      for (const item of existingBlocks) {
-        await deleteBlockedTime(item.id)
-      }
+      await clearBlockedTimesOnDate(date)
       await refreshBoard()
       pushToast('Day is available again — your date range is unchanged')
     } catch (caught) {

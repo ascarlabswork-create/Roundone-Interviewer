@@ -95,8 +95,9 @@ export function BookingsPage() {
   const { pushToast } = useToast()
   const state = useAsync(() => loadMyInterviewBoard(), [])
 
+  const board = state.data
   const grouped = useMemo(() => {
-    const items = state.status === 'success' ? state.data.bookings : []
+    const items = board?.bookings ?? []
     return {
       all: bookingsForTab(items, 'all'),
       pending: bookingsForTab(items, 'pending'),
@@ -104,12 +105,12 @@ export function BookingsPage() {
       completed: bookingsForTab(items, 'completed'),
       cancelled: bookingsForTab(items, 'cancelled'),
     }
-  }, [state])
+  }, [board])
 
   const rows = grouped[tab]
-  const detail = state.status === 'success' ? state.data.bookings.find((item) => item.id === detailId) : undefined
-  const sessions = state.status === 'success' ? state.data.sessions : new Map<string, InterviewSessionRecord>()
-  const feedbackBookingIds = state.status === 'success' ? state.data.feedbackBookingIds : new Set<string>()
+  const detail = board?.bookings.find((item) => item.id === detailId)
+  const sessions = board?.sessions ?? new Map<string, InterviewSessionRecord>()
+  const feedbackBookingIds = board?.feedbackBookingIds ?? new Set<string>()
 
   const writeParams = useCallback(
     (nextTab: InterviewerBookingTab, bookingId: string | null) => {
@@ -133,7 +134,7 @@ export function BookingsPage() {
     setDetailId(null)
   }
 
-  const loadedBookings = state.status === 'success' ? state.data.bookings : null
+  const loadedBookings = board?.bookings ?? null
 
   useEffect(() => {
     if (!bookingParam) {
@@ -146,12 +147,13 @@ export function BookingsPage() {
       setDeepLinkError(BOOKING_NOT_YET_LISTED)
       return
     }
-    if (state.status === 'loading') return
-    if (state.status === 'error' || !loadedBookings) {
+    if (state.status === 'loading' && !loadedBookings) return
+    if (state.status === 'error' && !loadedBookings) {
       setDetailId(null)
       setDeepLinkError('Unable to load this booking.')
       return
     }
+    if (!loadedBookings) return
     const found = loadedBookings.find((item) => item.id === bookingParam)
     if (found) {
       setDeepLinkError(null)
@@ -272,15 +274,15 @@ export function BookingsPage() {
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{deepLinkError}</div>
       ) : null}
 
-      {state.status === 'loading' ? <Skeleton className="h-64" /> : null}
-      {state.status === 'error' ? <ErrorState body={state.error} onRetry={state.reload} /> : null}
-      {state.status === 'success' && rows.length === 0 ? (
+      {state.status === 'loading' && !board ? <Skeleton className="h-64" /> : null}
+      {state.status === 'error' && !board ? <ErrorState body={state.error} onRetry={state.reload} /> : null}
+      {board && rows.length === 0 ? (
         <Card className="border-dashed bg-white/70 p-2">
           <EmptyState title={emptyCopy[tab].title} body={emptyCopy[tab].body} />
         </Card>
       ) : null}
 
-      {state.status === 'success' && rows.length > 0 ? (
+      {board && rows.length > 0 ? (
         <>
           <DataTable
             headers={['Candidate', 'Service', 'Interview Type', 'Date', 'Time', 'Duration', 'Timezone', 'Status', '']}

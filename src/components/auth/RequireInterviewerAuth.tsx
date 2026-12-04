@@ -2,10 +2,8 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { isAccountDeletedFlag } from '../../lib/accountDeletedBanner.ts'
 import { isInPasswordRecoveryFlow } from '../../lib/authRecovery.ts'
 import { ADMIN_HOME } from '../../lib/nextPath.ts'
-import { useAsync } from '../../lib/useAsync.ts'
 import { ACCOUNT_DELETED_LOGIN_PATH } from '../../services/accountDeletion.ts'
 import { PASSWORD_RESET_PATH } from '../../services/auth.ts'
-import { getMyProfile } from '../../services/interviewerProfile.ts'
 import { useSession } from '../../state/session.tsx'
 import { ErrorState, Skeleton } from '../ui/primitives.tsx'
 
@@ -19,12 +17,8 @@ function GateSkeleton() {
 }
 
 export function RequireInterviewerAuth() {
-  const { status, user, account, error, refreshAccount } = useSession()
+  const { status, user, profile, account, error, refreshAccount } = useSession()
   const location = useLocation()
-  const access = useAsync(async () => {
-    if (!user) return null
-    return getMyProfile()
-  }, [user?.id])
 
   if (status === 'loading') return <GateSkeleton />
 
@@ -41,9 +35,8 @@ export function RequireInterviewerAuth() {
     return <Navigate to={PASSWORD_RESET_PATH} replace />
   }
 
-  if (access.status === 'loading') return <GateSkeleton />
-
-  if (access.status === 'success' && access.data?.role === 'admin') {
+  // Use session profile — avoid an extra getMyProfile round-trip on every nav click.
+  if (profile?.role === 'admin') {
     return <Navigate to={ADMIN_HOME} replace />
   }
 

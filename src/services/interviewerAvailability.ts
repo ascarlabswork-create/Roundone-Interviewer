@@ -167,9 +167,18 @@ function fail(error: PostgrestFail | null) {
   throw new Error(error.message)
 }
 
+let cachedInterviewerProfileId: string | null = null
+
+/** Clears the short-lived profile id cache (call after sign-out / account switch). */
+export function clearAvailabilityProfileIdCache() {
+  cachedInterviewerProfileId = null
+}
+
 async function myInterviewerProfileId() {
+  if (cachedInterviewerProfileId) return cachedInterviewerProfileId
   const account = await getCurrentInterviewer()
-  return account.interviewer.id
+  cachedInterviewerProfileId = account.interviewer.id
+  return cachedInterviewerProfileId
 }
 
 function isWeekday(value: number): value is Weekday {
@@ -712,41 +721,216 @@ export async function updateMyBookingBuffer(bufferMin: BookingBufferMinutes): Pr
   return readBuffer(data.booking_buffer_min)
 }
 
-export async function replaceMyWeeklyAvailability(windows: AvailabilityWindowInput[]): Promise<void> {
-  const existing = await getMyAvailability()
-  for (const row of existing) {
-    await deleteAvailability(row.id)
-  }
+function normalizeWeeklyWindows(windows: AvailabilityWindowInput[]) {
+  const normalized: Array<{ weekday: Weekday; startTime: string; endTime: string }> = []
   for (const window of windows) {
-    await createAvailability(window)
+    if (!isWeekday(window.weekday)) throw new Error('Weekday must be between Sunday (0) and Saturday (6).')
+    const startTime = normalizeTime(window.startTime)
+    const endTime = normalizeTime(window.endTime)
+    assertStartBeforeEnd(startTime, endTime, weekdayLabel(window.weekday))
+    assertNoAvailabilityOverlap(
+      window.weekday,
+      startTime,
+      endTime,
+      normalized.map((item, index) => ({
+        id: `draft-${index}`,
+        interviewer_profile_id: '',
+        weekday: item.weekday,
+        start_time: item.startTime,
+        end_time: item.endTime,
+      })),
+    )
+    normalized.push({ weekday: window.weekday, startTime, endTime })
   }
+  return normalized
 }
 
-export async function replaceMyCustomSlots(slots: CustomSlotInput[]): Promise<void> {
-  const existing = await getMyCustomSlots()
-  for (const row of existing) {
-    await deleteCustomSlot(row.id)
-  }
+function normalizeCustomSlots(slots: CustomSlotInput[]) {
+  const normalized: Array<{ onDate: string; startTime: string; endTime: string }> = []
   for (const slot of slots) {
-    await createCustomSlot(slot)
+    if (!isIsoDate(slot.onDate)) throw new Error('Choose a valid date.')
+    const startTime = normalizeTime(slot.startTime)
+    const endTime = normalizeTime(slot.endTime)
+    assertStartBeforeEnd(startTime, endTime, 'Custom availability')
+    assertNoCustomOverlap(
+      slot.onDate,
+      startTime,
+      endTime,
+      normalized.map((item, index) => ({
+        id: `draft-${index}`,
+        interviewer_profile_id: '',
+        on_date: item.onDate,
+        start_time: item.startTime,
+        end_time: item.endTime,
+      })),
+    )
+    normalized.push({ onDate: slot.onDate, startTime, endTime })
   }
+  return normalized
+}
+
+/** Replace every weekly window in two queries (delete-all + insert), not N round-trips. */
+export async function replaceMyWeeklyAvailability(windows: AvailabilityWindowInput[]): Promise<AvailabilityWindow[]> {
+  const normalized = normalizeWeeklyWindows(windows)
+  const interviewerProfileId = await myInterviewerProfileId()
+
+  const { error: deleteError } = await supabase
+    .from(TABLES.interviewerAvailability)
+    .delete()
+    .eq('interviewer_profile_id', interviewerProfileId)
+  fail(deleteError)
+
+  if (normalized.length === 0) return []
+
+  const { data, error } = await supabase
+    .from(TABLES.interviewerAvailability)
+    .insert(
+      normalized.map((window) => ({
+        interviewer_profile_id: interviewerProfileId,
+        weekday: window.weekday,
+        start_time: toDbTime(window.startTime),
+        end_time: toDbTime(window.endTime),
+      })),
+    )
+    .select(AVAILABILITY_SELECT)
+  fail(error)
+  return (data ?? []).map((row) => mapAvailability(row as AvailabilityRow))
+}
+
+/** Replace every custom slot in two queries (delete-all + insert). */
+export async function replaceMyCustomSlots(slots: CustomSlotInput[]): Promise<CustomSlotRecord[]> {
+  const normalized = normalizeCustomSlots(slots)
+  const interviewerProfileId = await myInterviewerProfileId()
+
+  const { error: deleteError } = await supabase
+    .from(TABLES.interviewerCustomSlots)
+    .delete()
+    .eq('interviewer_profile_id', interviewerProfileId)
+  fail(deleteError)
+
+  if (normalized.length === 0) return []
+
+  const { data, error } = await supabase
+    .from(TABLES.interviewerCustomSlots)
+    .insert(
+      normalized.map((slot) => ({
+        interviewer_profile_id: interviewerProfileId,
+        on_date: slot.onDate,
+        start_time: toDbTime(slot.startTime),
+        end_time: toDbTime(slot.endTime),
+      })),
+    )
+    .select(CUSTOM_SELECT)
+  fail(error)
+  return (data ?? []).map((row) => mapCustomSlot(row as CustomSlotRow))
+}
+
+/** Replace custom hours for one calendar date in two queries. */
+export async function replaceCustomSlotsOnDate(
+  onDate: string,
+  windows: Array<{ startTime: string; endTime: string }>,
+): Promise<CustomSlotRecord[]> {
+  if (!isIsoDate(onDate)) throw new Error('Choose a valid date.')
+  assertDateInsideRange(onDate, await getMyAvailableRange())
+  return replaceMyCustomSlotsForDates(
+    windows.map((window) => ({ onDate, startTime: window.startTime, endTime: window.endTime })),
+    onDate,
+  )
+}
+
+async function replaceMyCustomSlotsForDates(slots: CustomSlotInput[], onlyDate: string): Promise<CustomSlotRecord[]> {
+  const normalized = normalizeCustomSlots(slots)
+  const interviewerProfileId = await myInterviewerProfileId()
+
+  const { error: deleteError } = await supabase
+    .from(TABLES.interviewerCustomSlots)
+    .delete()
+    .eq('interviewer_profile_id', interviewerProfileId)
+    .eq('on_date', onlyDate)
+  fail(deleteError)
+
+  if (normalized.length === 0) return []
+
+  const { data, error } = await supabase
+    .from(TABLES.interviewerCustomSlots)
+    .insert(
+      normalized.map((slot) => ({
+        interviewer_profile_id: interviewerProfileId,
+        on_date: slot.onDate,
+        start_time: toDbTime(slot.startTime),
+        end_time: toDbTime(slot.endTime),
+      })),
+    )
+    .select(CUSTOM_SELECT)
+  fail(error)
+  return (data ?? []).map((row) => mapCustomSlot(row as CustomSlotRow))
+}
+
+export async function clearBlockedTimesOnDate(onDate: string): Promise<void> {
+  if (!isIsoDate(onDate)) throw new Error('Choose a valid date.')
+  const interviewerProfileId = await myInterviewerProfileId()
+  const { error } = await supabase
+    .from(TABLES.interviewerBlockedTimes)
+    .delete()
+    .eq('interviewer_profile_id', interviewerProfileId)
+    .eq('on_date', onDate)
+  fail(error)
+}
+
+export async function clearCustomSlotsOnDate(onDate: string): Promise<void> {
+  if (!isIsoDate(onDate)) throw new Error('Choose a valid date.')
+  const interviewerProfileId = await myInterviewerProfileId()
+  const { error } = await supabase
+    .from(TABLES.interviewerCustomSlots)
+    .delete()
+    .eq('interviewer_profile_id', interviewerProfileId)
+    .eq('on_date', onDate)
+  fail(error)
 }
 
 export async function loadMyAvailabilityBoard(): Promise<AvailabilityBoard> {
-  const [availability, customSlots, blockedTimes, settings] = await Promise.all([
-    getMyAvailability(),
-    getMyCustomSlots(),
-    getMyBlockedTimes(),
-    getProfileSettings(),
+  const interviewerProfileId = await myInterviewerProfileId()
+  const [availabilityResult, customResult, blockedResult, settingsResult] = await Promise.all([
+    supabase
+      .from(TABLES.interviewerAvailability)
+      .select(AVAILABILITY_SELECT)
+      .eq('interviewer_profile_id', interviewerProfileId)
+      .order('weekday', { ascending: true })
+      .order('start_time', { ascending: true }),
+    supabase
+      .from(TABLES.interviewerCustomSlots)
+      .select(CUSTOM_SELECT)
+      .eq('interviewer_profile_id', interviewerProfileId)
+      .order('on_date', { ascending: true })
+      .order('start_time', { ascending: true }),
+    supabase
+      .from(TABLES.interviewerBlockedTimes)
+      .select(BLOCKED_SELECT)
+      .eq('interviewer_profile_id', interviewerProfileId)
+      .order('on_date', { ascending: true })
+      .order('start_time', { ascending: true }),
+    supabase
+      .from(TABLES.interviewerProfiles)
+      .select(PROFILE_SETTINGS_SELECT)
+      .eq('id', interviewerProfileId)
+      .maybeSingle(),
   ])
+
+  fail(availabilityResult.error)
+  fail(customResult.error)
+  fail(blockedResult.error)
+  fail(settingsResult.error)
+  if (!settingsResult.data) throw new Error('Interviewer profile not found.')
+
+  const settingsRow = settingsResult.data as ProfileSettingsRow
   return {
-    interviewerProfileId: settings.id,
-    timezone: settings.timezone,
-    bookingBufferMin: settings.bookingBufferMin,
-    availableFrom: settings.availableFrom,
-    availableUntil: settings.availableUntil,
-    availability,
-    customSlots,
-    blockedTimes,
+    interviewerProfileId: settingsRow.id,
+    timezone: settingsRow.timezone,
+    bookingBufferMin: readBuffer(settingsRow.booking_buffer_min),
+    availableFrom: settingsRow.available_from,
+    availableUntil: settingsRow.available_until,
+    availability: (availabilityResult.data ?? []).map((row) => mapAvailability(row as AvailabilityRow)),
+    customSlots: (customResult.data ?? []).map((row) => mapCustomSlot(row as CustomSlotRow)),
+    blockedTimes: (blockedResult.data ?? []).map((row) => mapBlockedTime(row as BlockedTimeRow)),
   }
 }

@@ -162,9 +162,9 @@ export function ServicesPage() {
         </Card>
       ) : null}
 
-      {state.status === 'loading' ? <Skeleton className="h-48" /> : null}
+      {state.status === 'loading' && !state.data ? <Skeleton className="h-48" /> : null}
       {state.status === 'error' ? <ErrorState body={state.error} onRetry={state.reload} /> : null}
-      {state.status === 'success' && state.data.length === 0 ? (
+      {state.data && state.data.length === 0 ? (
         <EmptyState
           title="No services yet"
           body="Create a mock interview service with a duration and price. Candidates will only be able to book active services."
@@ -172,7 +172,7 @@ export function ServicesPage() {
         />
       ) : null}
 
-      {state.status === 'success' && state.data.length > 0 ? (
+      {state.data && state.data.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2">
           {state.data.map((service) => (
             <Card key={service.id} className="p-5">

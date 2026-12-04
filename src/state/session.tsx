@@ -8,6 +8,7 @@ import {
   signOut as signOutRequest,
 } from '../services/auth.ts'
 import { getCurrentInterviewer, type InterviewerAccount } from '../services/interviewer.ts'
+import { clearAvailabilityProfileIdCache } from '../services/interviewerAvailability.ts'
 import {
   getMyProfile,
   hydrateInterviewerSignupFromMetadata,
@@ -43,6 +44,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const applyUser = useCallback(async (nextUser: User | null) => {
     if (!nextUser) {
+      clearAvailabilityProfileIdCache()
       setUser(null)
       setProfile(null)
       setAccount(null)
@@ -126,6 +128,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await signOutRequest()
     clearPasswordRecoveryPending()
+    clearAvailabilityProfileIdCache()
     setUser(null)
     setProfile(null)
     setAccount(null)
