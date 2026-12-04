@@ -20,11 +20,11 @@ describe('wall clock conversion', () => {
 
 describe('common window order', () => {
   it('accepts same-day morning to evening', () => {
-    expect(commonWindowOrderError({ id: null, startTime: '09:00', endTime: '22:00' }, 1)).toBeNull()
+    expect(commonWindowOrderError({ startTime: '09:00', endTime: '22:00' }, 1)).toBeNull()
   })
 
   it('rejects 11 PM → 12 PM with an AM/PM hint', () => {
-    const message = commonWindowOrderError({ id: null, startTime: '23:00', endTime: '12:00' }, 2)
+    const message = commonWindowOrderError({ startTime: '23:00', endTime: '12:00' }, 2)
     expect(message).toMatch(/Slot 2/)
     expect(message).toMatch(/noon|AM\/PM|AM for midnight/i)
   })

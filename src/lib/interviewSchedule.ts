@@ -148,7 +148,10 @@ function windowsOverlap(windows: ScheduleWindow[]) {
 }
 
 /** Same-day hours only: end must be later than start (overnight ranges are not supported). */
-export function commonWindowOrderError(window: ScheduleWindow, slotNumber: number): string | null {
+export function commonWindowOrderError(
+  window: Pick<ScheduleWindow, 'startTime' | 'endTime'>,
+  slotNumber: number,
+): string | null {
   const start = timeToMinutes(window.startTime)
   const end = timeToMinutes(window.endTime)
   if (start < end) return null
