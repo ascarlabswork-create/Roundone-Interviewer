@@ -1,0 +1,146 @@
+[
+  {
+    "id": "01-home",
+    "label": "Home",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\01-home.png",
+    "url": "https://www.jobround.ai/"
+  },
+  {
+    "id": "02-how",
+    "label": "How it works",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\02-how.png",
+    "url": "https://www.jobround.ai/candidate/how-it-works"
+  },
+  {
+    "id": "03-contact",
+    "label": "Contact",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\03-contact.png",
+    "url": "https://www.jobround.ai/contact"
+  },
+  {
+    "id": "04-pricing",
+    "label": "Pricing",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\04-pricing.png",
+    "url": "https://www.jobround.ai/pricing"
+  },
+  {
+    "id": "05-film",
+    "label": "Product film",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\05-film.png",
+    "url": "https://www.jobround.ai/product-film"
+  },
+  {
+    "id": "06-login",
+    "label": "Sign in",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\06-login.png",
+    "url": "https://www.jobround.ai/candidate/login?open=signin"
+  },
+  {
+    "id": "07-register",
+    "label": "Create account",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\07-register.png",
+    "url": "https://www.jobround.ai/candidate/register?open=signup"
+  },
+  {
+    "id": "08-home-demo-section",
+    "label": "Platform demo on home",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\08-home-demo-section.png",
+    "url": "https://www.jobround.ai/"
+  },
+  {
+    "id": "09-welcome",
+    "label": "Welcome — roles & skills",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\09-welcome.png",
+    "url": "https://www.jobround.ai/candidate/welcome"
+  },
+  {
+    "id": "10-find",
+    "label": "Find interviewers",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\10-find.png",
+    "url": "https://www.jobround.ai/candidate/find"
+  },
+  {
+    "id": "11-matches",
+    "label": "Best matches",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\11-matches.png",
+    "url": "https://www.jobround.ai/candidate/matches"
+  },
+  {
+    "id": "12-job-match",
+    "label": "Match to a job posting",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\12-job-match.png",
+    "url": "https://www.jobround.ai/candidate/job-match"
+  },
+  {
+    "id": "13-browse",
+    "label": "Browse interviewers",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\13-browse.png",
+    "url": "https://www.jobround.ai/candidate/interviewers"
+  },
+  {
+    "id": "14-interviews",
+    "label": "My interviews",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\14-interviews.png",
+    "url": "https://www.jobround.ai/candidate/interviews"
+  },
+  {
+    "id": "15-progress",
+    "label": "Progress tracking",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\15-progress.png",
+    "url": "https://www.jobround.ai/candidate/progress"
+  },
+  {
+    "id": "16-practice",
+    "label": "AI practice hub",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\16-practice.png",
+    "url": "https://www.jobround.ai/candidate/practice"
+  },
+  {
+    "id": "17-practice-mock",
+    "label": "AI mock interview",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\17-practice-mock.png",
+    "url": "https://www.jobround.ai/candidate/practice/mock"
+  },
+  {
+    "id": "18-practice-history",
+    "label": "Practice history",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\18-practice-history.png",
+    "url": "https://www.jobround.ai/candidate/practice/history"
+  },
+  {
+    "id": "19-preparation",
+    "label": "AI preparation",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\19-preparation.png",
+    "url": "https://www.jobround.ai/candidate/preparation"
+  },
+  {
+    "id": "20-resume-skills",
+    "label": "Resume skills",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\20-resume-skills.png",
+    "url": "https://www.jobround.ai/candidate/resume-skills"
+  },
+  {
+    "id": "21-resources",
+    "label": "Resources",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\21-resources.png",
+    "url": "https://www.jobround.ai/candidate/resources"
+  },
+  {
+    "id": "22-notifications",
+    "label": "Notifications",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\22-notifications.png",
+    "url": "https://www.jobround.ai/candidate/notifications"
+  },
+  {
+    "id": "23-profile",
+    "label": "Profile",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\23-profile.png",
+    "url": "https://www.jobround.ai/candidate/profile"
+  },
+  {
+    "id": "24-interviewer-profile",
+    "label": "Browse interviewers",
+    "file": "D:\\roundone\\Interviewer\\demo-screenshots\\video\\assets-candidate-full\\24-interviewer-profile.png",
+    "url": "https://www.jobround.ai/candidate/interviewers"
+  }
+]

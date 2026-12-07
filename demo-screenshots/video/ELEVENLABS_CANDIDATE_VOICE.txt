@@ -1,0 +1,13 @@
+Paste as ONE continuous take. No timestamps. Calm premium SaaS narrator.
+
+Welcome to jobround dot A I for candidates.
+
+After you sign in, you land on welcome — choose the roles you are preparing for, then add skills like Python, Machine Learning, System Design, React, and AWS. You can also upload your resume to pull skills automatically.
+
+Next, Find Interviewer uses those skills. Add your technologies, optionally pick a date window, and tap Find My Matches so interviewers are ranked by skill overlap.
+
+You can also match to a job posting, browse all interviewers, and open My interviews for upcoming and past sessions. Progress shows how you improve over time.
+
+In AI Practice, timed drills and AI mock interviews follow your profile skills. AI Prep builds a study map for your role. ATS Check and Resume skills keep your resume aligned. Resources, notifications, and profile round out the account.
+
+That is the full candidate journey after sign-in on www dot jobround dot A I — skills first, then honest matching, then practice between live rounds.

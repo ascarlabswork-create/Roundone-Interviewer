@@ -1,0 +1,62 @@
+ELEVENLABS — jobround.ai demo voiceover
+
+SETTINGS PROMPT (paste in ElevenLabs voice/settings notes):
+Warm, calm, premium SaaS narrator. Clear American or Indian-English accent. Medium pace, reassuring mentor tone — not salesy, not robotic. Soft confidence. Pause briefly between sentences. Pronounce jobround.ai as "job round dot A I".
+
+VOICE: Rachel / Sarah / Jessica (calm female) OR Adam / Antoni (calm male)
+STABILITY: ~45–55  |  SIMILARITY: ~75  |  STYLE: ~20  |  SPEAKER BOOST: on
+
+TIMED SCRIPT (video is silent; total ~104s)
+Align each block to the scene timestamps below.
+
+[00:00 – 00:07] Anxious before tomorrow
+Tomorrow is my interview, and I am scared I will freeze. I need real practice, not just reading notes.
+
+[00:07 – 00:13] jobround.ai
+That is exactly why jobround.ai exists. Live mock interviews with professionals, matched by the skills you care about.
+
+[00:13 – 00:19] Interviewer workspace
+Interviewers start on experts.jobround.ai — a workspace for bookings, calendar, skills, and feedback.
+
+[00:19 – 00:24] Interviewer sign in
+They sign in with Google or email, then enter the interviewer workspace.
+
+[00:24 – 00:32] Welcome — add skills
+On the welcome and profile flow, interviewers add the skills they can assess — like Python, Machine Learning, and System Design — then save.
+
+[00:32 – 00:39] Availability and features
+They set availability so candidates can book real slots, and manage services, notifications, and earnings in one place.
+
+[00:39 – 00:45] Candidate home
+Candidates open jobround.ai — prepare with live mocks first, then keep improving with AI practice between rounds.
+
+[00:45 – 00:50] Candidate sign in
+After sign in, candidates are taken into the product — welcome, find, matches, and interviews.
+
+[00:50 – 00:58] Welcome — role and skills
+The welcome page asks for target role and skills. Candidates choose the same skills interviewers offer — Python, Machine Learning, System Design.
+
+[00:58 – 01:05] Find by skills
+On Find, they refine skills and preferences, then search for interviewers ranked by skill overlap.
+
+[01:05 – 01:12] Matched interviewers
+Matches show interviewers who share those skills. Same skills on both sides — that is honest matching.
+
+[01:12 – 01:18] Book a live slot
+They pick an open time and book a live mock interview with that expert.
+
+[01:18 – 01:25] Interviewer confirms
+Back on the interviewer side, the pending booking shows the candidate skills. One click confirms the session.
+
+[01:25 – 01:32] Full candidate journey
+Candidates also get how-it-works guidance, interviews history, AI practice, preparation, and feedback after the call.
+
+[01:32 – 01:37] Ready for tomorrow
+Now tomorrow feels different — practiced, matched, and ready.
+
+[01:37 – 01:44] End card
+jobround.ai — candidates at www.jobround.ai, interviewers at experts.jobround.ai. Practice with people who hire.
+
+--- FULL CONTINUOUS SCRIPT (generate as one take, then sync) ---
+
+Tomorrow is my interview, and I am scared I will freeze. I need real practice, not just reading notes. That is exactly why jobround.ai exists. Live mock interviews with professionals, matched by the skills you care about. Interviewers start on experts.jobround.ai — a workspace for bookings, calendar, skills, and feedback. They sign in with Google or email, then enter the interviewer workspace. On the welcome and profile flow, interviewers add the skills they can assess — like Python, Machine Learning, and System Design — then save. They set availability so candidates can book real slots, and manage services, notifications, and earnings in one place. Candidates open jobround.ai — prepare with live mocks first, then keep improving with AI practice between rounds. After sign in, candidates are taken into the product — welcome, find, matches, and interviews. The welcome page asks for target role and skills. Candidates choose the same skills interviewers offer — Python, Machine Learning, System Design. On Find, they refine skills and preferences, then search for interviewers ranked by skill overlap. Matches show interviewers who share those skills. Same skills on both sides — that is honest matching. They pick an open time and book a live mock interview with that expert. Back on the interviewer side, the pending booking shows the candidate skills. One click confirms the session. Candidates also get how-it-works guidance, interviews history, AI practice, preparation, and feedback after the call. Now tomorrow feels different — practiced, matched, and ready. jobround.ai — candidates at www.jobround.ai, interviewers at experts.jobround.ai. Practice with people who hire.
