@@ -3,7 +3,10 @@ import { useSession } from '../../state/session.tsx'
 import { useToast } from '../../state/toast.tsx'
 import { LegalFooter } from '../legal/LegalFooter.tsx'
 import { Button } from '../ui/Button.tsx'
+import { ToastStack } from '../ui/ToastStack.tsx'
 import { Logo } from './Logo.tsx'
+
+export { ToastStack }
 
 export function PublicLayout() {
   const { toasts, dismissToast } = useToast()
@@ -32,29 +35,6 @@ export function PublicLayout() {
       </main>
       <LegalFooter />
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
-    </div>
-  )
-}
-
-export function ToastStack({
-  toasts,
-  onDismiss,
-}: {
-  toasts: Array<{ id: number; message: string }>
-  onDismiss: (id: number) => void
-}) {
-  return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col gap-2">
-      {toasts.map((toast) => (
-        <button
-          key={toast.id}
-          type="button"
-          className="pointer-events-auto rounded-2xl bg-navy-950 px-4 py-3 text-left text-sm text-white shadow-lg"
-          onClick={() => onDismiss(toast.id)}
-        >
-          {toast.message}
-        </button>
-      ))}
     </div>
   )
 }

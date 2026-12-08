@@ -15,12 +15,20 @@ import { Button } from '../ui/Button.tsx'
 import { Skeleton } from '../ui/primitives.tsx'
 import { Bell } from 'lucide-react'
 
-const POLL_MS = 45_000
+const POLL_MS = 20_000
+
+const BOOKING_ALERT_KINDS = new Set([
+  'booking_requested',
+  'booking_cancelled',
+  'booking_rescheduled',
+  'booking_expired',
+])
 
 export function NotificationBell() {
   const navigate = useNavigate()
   const { pushToast } = useToast()
   const rootRef = useRef<HTMLDivElement>(null)
+  const seenAlertIdsRef = useRef<Set<string> | null>(null)
   const [open, setOpen] = useState(false)
   const [board, setBoard] = useState<NotificationBoard | null>(null)
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading')
@@ -30,6 +38,37 @@ export function NotificationBell() {
   async function refresh() {
     try {
       const next = await loadMyNotificationBoard()
+      // Backup popup when realtime is delayed: toast unread booking alerts once.
+      if (seenAlertIdsRef.current == null) {
+        seenAlertIdsRef.current = new Set(next.items.map((item) => item.id))
+      } else {
+        for (const item of next.items) {
+          if (item.readAt || seenAlertIdsRef.current.has(item.id)) continue
+          if (!BOOKING_ALERT_KINDS.has(item.kind)) continue
+          seenAlertIdsRef.current.add(item.id)
+          const bookingId = notificationBookingId(item)
+          const booking = bookingId ? next.bookingsById.get(bookingId) ?? null : null
+          if (item.kind === 'booking_requested' && booking) {
+            pushToast({
+              title: 'New booking request',
+              message: 'A candidate requested an interview. Review and respond.',
+              tone: 'danger',
+              href: notificationHref(item, booking),
+              actionLabel: 'Review booking',
+              durationMs: 14000,
+            })
+          } else if (item.kind === 'booking_cancelled' || item.kind === 'booking_rescheduled' || item.kind === 'booking_expired') {
+            pushToast({
+              title: item.title || 'Booking update',
+              message: item.body || 'Open Bookings for details.',
+              tone: 'warning',
+              href: notificationHref(item, booking),
+              actionLabel: 'View bookings',
+              durationMs: 12000,
+            })
+          }
+        }
+      }
       setBoard(next)
       setStatus('success')
       setError(null)

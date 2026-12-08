@@ -24,8 +24,9 @@ import { useToast } from '../../state/toast.tsx'
 import { initials } from '../../lib/format.ts'
 import { LegalFooter } from '../legal/LegalFooter.tsx'
 import { Logo } from './Logo.tsx'
+import { BookingAlertListener } from '../bookings/BookingAlertListener.tsx'
+import { ToastStack } from '../ui/ToastStack.tsx'
 import { NotificationBell } from './NotificationBell.tsx'
-import { ToastStack } from './PublicLayout.tsx'
 
 const navItems = [
   { to: '/interviewer/home', label: 'Home', icon: Home },
@@ -139,6 +140,7 @@ export function AppShell() {
         </main>
         <LegalFooter />
       </div>
+      <BookingAlertListener />
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </div>
   )
