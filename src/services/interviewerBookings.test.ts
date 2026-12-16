@@ -185,4 +185,23 @@ describe('parseBooking', () => {
     })
     expect(booking?.candidate.skills).toEqual(['Python', 'Java'])
   })
+
+  it('shows the booking match skills even when the profile lists extra skills', () => {
+    const booking = parseBooking({
+      ...DB_ROW,
+      match_skills: ['Python'],
+      candidate_profiles: {
+        target_role: 'Product Manager',
+        candidate_level: 'Mid',
+        profiles: { full_name: 'Duddelhy Srimadhan' },
+        candidate_skills: [
+          { skill: 'Python' },
+          { skill: 'SQL' },
+          { skill: 'Machine Learning' },
+        ],
+        candidate_preferences: { skills: ['Python', 'SQL', 'Machine Learning'] },
+      },
+    })
+    expect(booking?.candidate.skills).toEqual(['Python'])
+  })
 })
