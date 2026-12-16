@@ -53,7 +53,7 @@ export function InterviewNotesPanel({
             {exporting ? 'Saving…' : 'Save to computer'}
           </Button>
           <Button size="sm" onClick={onSave} disabled={saveState === 'saving'}>
-            Save
+            {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : 'Save'}
           </Button>
         </div>
       </div>
