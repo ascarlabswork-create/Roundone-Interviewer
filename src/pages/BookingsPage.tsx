@@ -101,7 +101,7 @@ export function BookingsPage() {
     return {
       all: bookingsForTab(items, 'all'),
       pending: bookingsForTab(items, 'pending'),
-      upcoming: bookingsForTab(items, 'upcoming'),
+      upcoming: bookingsForTab(items, 'upcoming', board?.sessions),
       completed: bookingsForTab(items, 'completed'),
       cancelled: bookingsForTab(items, 'cancelled'),
     }

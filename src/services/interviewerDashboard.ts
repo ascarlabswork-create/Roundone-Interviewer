@@ -1,7 +1,7 @@
 import { toISODate } from '../lib/dates.ts'
 import { interviewJoinState, type InterviewSessionRecord } from './interviewSessions.ts'
-import type { InterviewerBooking } from './interviewerBookings.ts'
-import { isActionableBookingRequest } from './interviewerBookings.ts'
+import type { InterviewerBooking, UpcomingInterviewSession } from './interviewerBookings.ts'
+import { isActionableBookingRequest, isUpcomingInterview } from './interviewerBookings.ts'
 import type { AvailabilityBoard } from './interviewerAvailability.ts'
 import { needsInterviewWelcome } from '../lib/interviewWelcome.ts'
 import { isProfileSetupComplete } from './interviewerProfile.ts'
@@ -24,13 +24,22 @@ export function pendingBookingRequests(bookings: InterviewerBooking[]) {
   return bookings.filter(isActionableBookingRequest)
 }
 
-export function upcomingInterviewCount(bookings: InterviewerBooking[]) {
-  return bookings.filter((item) => item.status === 'confirmed' || item.status === 'in_progress').length
+export function upcomingInterviewCount(
+  bookings: InterviewerBooking[],
+  sessions?: ReadonlyMap<string, UpcomingInterviewSession>,
+  now = new Date(),
+) {
+  return bookings.filter((item) => isUpcomingInterview(item, sessions?.get(item.id), now)).length
 }
 
-export function upcomingInterviews(bookings: InterviewerBooking[], limit = DASHBOARD_UPCOMING_LIMIT) {
+export function upcomingInterviews(
+  bookings: InterviewerBooking[],
+  limit = DASHBOARD_UPCOMING_LIMIT,
+  sessions?: ReadonlyMap<string, UpcomingInterviewSession>,
+  now = new Date(),
+) {
   return bookings
-    .filter((item) => item.status === 'confirmed' || item.status === 'in_progress')
+    .filter((item) => isUpcomingInterview(item, sessions?.get(item.id), now))
     .slice()
     .sort((a, b) => Date.parse(a.startsAtUtc) - Date.parse(b.startsAtUtc))
     .slice(0, limit)
@@ -84,7 +93,7 @@ function interviewIsSoon(
   session: InterviewSessionRecord | null | undefined,
   now: Date,
 ) {
-  if (booking.status !== 'confirmed' && booking.status !== 'in_progress') return false
+  if (!isUpcomingInterview(booking, session, now)) return false
   const kind = interviewJoinState(booking, session ?? null, now).kind
   if (kind === 'ready' || kind === 'lobby') return true
   const startsAt = Date.parse(booking.startsAtUtc)
@@ -120,7 +129,7 @@ export function buildDashboardAttentionItems(input: {
       })
     }
 
-    const soon = upcomingInterviews(input.bookings, 20).filter((booking) =>
+    const soon = upcomingInterviews(input.bookings, 20, input.sessions, now).filter((booking) =>
       interviewIsSoon(booking, input.sessions?.get(booking.id), now),
     )
     if (soon.length > 0) {

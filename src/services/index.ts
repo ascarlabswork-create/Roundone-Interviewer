@@ -108,6 +108,7 @@ export {
   getUpcomingBookings,
   interviewerBookingHref,
   isActionableBookingRequest,
+  isUpcomingInterview,
   isBookingId,
   listMyBookableSlots,
   listMyBookingsWithStatuses,

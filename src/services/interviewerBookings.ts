@@ -1,3 +1,4 @@
+import { interviewSchedule } from '../lib/interviewTiming.ts'
 import { supabase } from '../lib/supabase.ts'
 import { getCurrentInterviewer } from './interviewer.ts'
 import { TABLES } from './tables.ts'
@@ -383,9 +384,57 @@ export function tabForBooking(status: DbBookingStatus): InterviewerBookingTab | 
   return null
 }
 
-export function bookingsForTab(bookings: InterviewerBooking[], tab: InterviewerBookingTab) {
+export type UpcomingInterviewSession = {
+  endedAt: string | null
+}
+
+/**
+ * Upcoming means a confirmed or live interview that has not finished yet.
+ * Confirmed bookings can stay on that status after the slot ends, so Home
+ * also checks the scheduled end and whether the session already closed.
+ */
+export function isUpcomingInterview(
+  booking: Pick<InterviewerBooking, 'status' | 'startsAtUtc' | 'endsAtUtc' | 'durationMin'>,
+  session?: UpcomingInterviewSession | null,
+  now = new Date(),
+) {
+  if (booking.status === 'completed' || booking.status === 'cancelled' || booking.status === 'no_show') {
+    return false
+  }
+  if (booking.status !== 'confirmed' && booking.status !== 'in_progress') return false
+  if (session?.endedAt) return false
+  const endsAt = interviewEndsAtMs(booking)
+  if (Number.isNaN(endsAt) || endsAt <= now.getTime()) return false
+  return true
+}
+
+function interviewEndsAtMs(
+  booking: Pick<InterviewerBooking, 'startsAtUtc' | 'endsAtUtc' | 'durationMin'>,
+) {
+  const fromEnd = Date.parse(booking.endsAtUtc)
+  if (!Number.isNaN(fromEnd)) return fromEnd
+  return interviewSchedule(booking.startsAtUtc, booking.durationMin)?.endsAt ?? Number.NaN
+}
+
+export function bookingsForTab(
+  bookings: InterviewerBooking[],
+  tab: InterviewerBookingTab,
+  sessions?: ReadonlyMap<string, UpcomingInterviewSession>,
+  now = new Date(),
+) {
   if (tab === 'all') {
     return [...bookings].sort((a, b) => b.startsAtUtc.localeCompare(a.startsAtUtc))
+  }
+  if (tab === 'upcoming') {
+    return bookings.filter((item) => isUpcomingInterview(item, sessions?.get(item.id), now))
+  }
+  if (tab === 'completed') {
+    return bookings.filter(
+      (item) =>
+        item.status === 'completed' ||
+        ((item.status === 'confirmed' || item.status === 'in_progress') &&
+          !isUpcomingInterview(item, sessions?.get(item.id), now)),
+    )
   }
   return bookings.filter((item) => tabForBooking(item.status) === tab)
 }
@@ -502,7 +551,7 @@ export async function getPendingBookingRequests(): Promise<InterviewerBooking[]>
 
 export async function getUpcomingBookings(): Promise<InterviewerBooking[]> {
   const bookings = await getMyBookings()
-  return bookings.filter((item) => item.status === 'confirmed' || item.status === 'in_progress')
+  return bookings.filter((item) => isUpcomingInterview(item))
 }
 
 export async function getCompletedBookings(): Promise<InterviewerBooking[]> {

@@ -124,7 +124,7 @@ export function DashboardPage() {
   const bookings = board.status === 'success' ? board.data.bookings : []
   const sessions = board.status === 'success' ? board.data.sessions : undefined
   const feedbackBookingIds = board.status === 'success' ? board.data.feedbackBookingIds : undefined
-  const upcoming = board.status === 'success' ? upcomingInterviews(bookings) : []
+  const upcoming = board.status === 'success' ? upcomingInterviews(bookings, undefined, sessions) : []
   const pending = board.status === 'success' ? pendingBookingRequests(bookings) : []
   const completed = board.status === 'success' ? recentCompletedInterviews(bookings) : []
   const completedCount = board.status === 'success' ? completedInterviewCount(bookings) : null
@@ -215,7 +215,7 @@ export function DashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <MetricCard
           label="Upcoming Interviews"
-          value={board.status === 'success' ? String(upcomingInterviewCount(bookings)) : '—'}
+          value={board.status === 'success' ? String(upcomingInterviewCount(bookings, sessions)) : '—'}
           hint={board.status === 'error' ? 'Could not load' : 'Confirmed'}
           icon={<Video className="h-4 w-4" />}
           loading={board.status === 'loading'}
