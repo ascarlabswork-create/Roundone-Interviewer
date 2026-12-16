@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   bookingsForTab,
   canRescheduleBooking,
+  isUpcomingInterview,
   parseBooking,
   tabForBooking,
   type InterviewerBooking,
@@ -55,6 +56,71 @@ describe('bookingsForTab', () => {
       { ...row('new', 'requested'), startsAtUtc: '2026-06-01T10:00:00Z' } as InterviewerBooking,
     ]
     expect(bookingsForTab(rows, 'all').map((item) => item.id)).toEqual(['new', 'old'])
+  })
+
+  it('drops past confirmed interviews from the upcoming tab', () => {
+    const now = new Date('2026-12-16T08:00:00.000Z')
+    const past = {
+      ...row('madhan', 'confirmed'),
+      startsAtUtc: '2026-12-09T03:30:00.000Z',
+      endsAtUtc: '2026-12-09T04:15:00.000Z',
+      durationMin: 45,
+    } as InterviewerBooking
+    const future = {
+      ...row('next', 'confirmed'),
+      startsAtUtc: '2026-12-20T03:30:00.000Z',
+      endsAtUtc: '2026-12-20T04:15:00.000Z',
+      durationMin: 45,
+    } as InterviewerBooking
+    expect(bookingsForTab([past, future], 'upcoming', undefined, now).map((item) => item.id)).toEqual(['next'])
+    expect(bookingsForTab([past, future], 'completed', undefined, now).map((item) => item.id)).toEqual(['madhan'])
+  })
+})
+
+describe('isUpcomingInterview', () => {
+  const now = new Date('2026-12-16T08:00:00.000Z')
+
+  function scheduled(status: InterviewerBooking['status'], endsAtUtc: string) {
+    return {
+      ...row('booking', status),
+      startsAtUtc: '2026-12-09T03:30:00.000Z',
+      endsAtUtc,
+      durationMin: 45,
+    } as InterviewerBooking
+  }
+
+  it('keeps a future confirmed interview on upcoming', () => {
+    expect(isUpcomingInterview(scheduled('confirmed', '2026-12-20T04:15:00.000Z'), null, now)).toBe(true)
+  })
+
+  it('hides a confirmed interview after its end time, even if status stays confirmed', () => {
+    expect(isUpcomingInterview(scheduled('confirmed', '2026-12-09T04:15:00.000Z'), null, now)).toBe(false)
+  })
+
+  it('keeps a live interview that has not reached its end time', () => {
+    expect(
+      isUpcomingInterview(
+        {
+          ...scheduled('in_progress', '2026-12-16T09:00:00.000Z'),
+          startsAtUtc: '2026-12-16T08:00:00.000Z',
+        },
+        null,
+        now,
+      ),
+    ).toBe(true)
+  })
+
+  it('hides interviews whose session already ended', () => {
+    expect(
+      isUpcomingInterview(scheduled('confirmed', '2026-12-20T04:15:00.000Z'), { endedAt: '2026-12-16T07:00:00.000Z' }, now),
+    ).toBe(false)
+  })
+
+  it('hides completed, cancelled, and no-show interviews', () => {
+    const futureEnd = '2026-12-20T04:15:00.000Z'
+    expect(isUpcomingInterview(scheduled('completed', futureEnd), null, now)).toBe(false)
+    expect(isUpcomingInterview(scheduled('cancelled', futureEnd), null, now)).toBe(false)
+    expect(isUpcomingInterview(scheduled('no_show', futureEnd), null, now)).toBe(false)
   })
 })
 

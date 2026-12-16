@@ -59,7 +59,7 @@ export function InterviewerHomePage() {
   }, [board])
   const upcoming = useMemo(() => {
     if (board.status !== 'success') return []
-    return upcomingInterviews(board.data.bookings, board.data.bookings.length)
+    return upcomingInterviews(board.data.bookings, board.data.bookings.length, board.data.sessions)
   }, [board])
   const sessions = board.status === 'success' ? board.data.sessions : undefined
 
