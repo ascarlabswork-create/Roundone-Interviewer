@@ -11,13 +11,19 @@ export function useInterviewNotes(sessionId: string) {
   const [exporting, setExporting] = useState(false)
   const loadedRef = useRef(false)
   const timerRef = useRef<number | null>(null)
+  const lastSavedRef = useRef<string | null>(null)
+  const savingRef = useRef(false)
+  const valueRef = useRef('')
 
   useEffect(() => {
     let cancelled = false
     void getMyInterviewNotes(sessionId)
       .then((row) => {
         if (cancelled) return
-        setValue(row?.notes ?? '')
+        const notes = row?.notes ?? ''
+        valueRef.current = notes
+        setValue(notes)
+        lastSavedRef.current = notes
         loadedRef.current = true
       })
       .catch((caught: unknown) => {
@@ -31,15 +37,32 @@ export function useInterviewNotes(sessionId: string) {
   const save = useCallback(
     async (next?: string) => {
       const notes = next ?? value
+      if (timerRef.current) {
+        window.clearTimeout(timerRef.current)
+        timerRef.current = null
+      }
+      if (lastSavedRef.current === notes) {
+        setSaveState('saved')
+        return
+      }
+      if (savingRef.current) return
+      savingRef.current = true
       setSaveState('saving')
       setError(null)
       try {
         const row = await saveMyInterviewNotes(sessionId, notes)
-        setValue(row.notes)
-        setSaveState('saved')
+        lastSavedRef.current = row.notes
+        if (valueRef.current === notes) {
+          setValue(row.notes)
+          setSaveState('saved')
+        } else {
+          setSaveState('idle')
+        }
       } catch (caught: unknown) {
         setSaveState('error')
         setError(caught instanceof Error ? caught.message : 'Could not save your notes.')
+      } finally {
+        savingRef.current = false
       }
     },
     [sessionId, value],
@@ -50,8 +73,9 @@ export function useInterviewNotes(sessionId: string) {
   }, [save])
 
   const update = useCallback((next: string) => {
+    valueRef.current = next
     setValue(next)
-    setSaveState('idle')
+    setSaveState(next === lastSavedRef.current ? 'saved' : 'idle')
     if (timerRef.current) window.clearTimeout(timerRef.current)
     timerRef.current = window.setTimeout(() => {
       if (!loadedRef.current) return
