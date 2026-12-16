@@ -40,7 +40,7 @@ export async function getMyInterviewAppFeedback(sessionId: string): Promise<Inte
     .select('id, interview_session_id, rating, feedback, suggestions, updated_at')
     .eq('interview_session_id', sessionId)
     .maybeSingle()
-  if (error) throw new Error('Could not load your RoundOne feedback.')
+  if (error) throw new Error('Could not load your jobround.ai feedback.')
   return parseInterviewAppFeedback(data)
 }
 
@@ -51,7 +51,7 @@ export async function saveMyInterviewAppFeedback(
   const parsed = validateAppFeedbackInput(input)
   if (!parsed.ok) throw new Error(parsed.error)
   const { data: userData } = await supabase.auth.getUser()
-  if (!userData.user) throw new Error('You need to sign in to save RoundOne feedback.')
+  if (!userData.user) throw new Error('You need to sign in to save jobround.ai feedback.')
   const { data, error } = await supabase
     .from(TABLES.interviewAppFeedback)
     .upsert(
@@ -67,8 +67,8 @@ export async function saveMyInterviewAppFeedback(
     )
     .select('id, interview_session_id, rating, feedback, suggestions, updated_at')
     .single()
-  if (error) throw new Error('Could not save your RoundOne feedback.')
+  if (error) throw new Error('Could not save your jobround.ai feedback.')
   const row = parseInterviewAppFeedback(data)
-  if (!row) throw new Error('Could not save your RoundOne feedback.')
+  if (!row) throw new Error('Could not save your jobround.ai feedback.')
   return row
 }

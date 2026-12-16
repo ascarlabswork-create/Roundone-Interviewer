@@ -48,7 +48,7 @@ export function AppFeedbackCard({ sessionId }: { sessionId: string }) {
       await saveMyInterviewAppFeedback(sessionId, { rating, feedback, suggestions })
       setSaved(true)
     } catch (caught: unknown) {
-      setError(caught instanceof Error ? caught.message : 'Could not save RoundOne feedback.')
+      setError(caught instanceof Error ? caught.message : 'Could not save jobround.ai feedback.')
     } finally {
       setBusy(false)
     }
@@ -56,12 +56,12 @@ export function AppFeedbackCard({ sessionId }: { sessionId: string }) {
 
   return (
     <Card className="p-5">
-      <h2 className="font-semibold text-navy-950">How was your RoundOne interview experience?</h2>
+      <h2 className="font-semibold text-navy-950">How was your jobround.ai interview experience?</h2>
       <p className="mt-1 text-sm text-slate-500">
         Optional product feedback. This is not your candidate evaluation, and the candidate cannot see it.
       </p>
       {saved ? (
-        <p className="mt-3 text-sm text-emerald-800">Thanks — your RoundOne feedback was saved. You can update it below.</p>
+        <p className="mt-3 text-sm text-emerald-800">Thanks — your jobround.ai feedback was saved. You can update it below.</p>
       ) : null}
       <form onSubmit={onSubmit} className="mt-4 space-y-4">
         <fieldset>
@@ -98,7 +98,7 @@ export function AppFeedbackCard({ sessionId }: { sessionId: string }) {
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={busy}>
-            {busy ? 'Saving…' : saved ? 'Update feedback' : 'Submit RoundOne feedback'}
+            {busy ? 'Saving…' : saved ? 'Update feedback' : 'Submit jobround.ai feedback'}
           </Button>
           {!saved ? (
             <Button type="button" variant="outline" onClick={() => setSkipped(true)}>

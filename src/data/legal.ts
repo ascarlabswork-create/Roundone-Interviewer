@@ -1,5 +1,5 @@
 /**
- * Shared RoundOne legal copy. Keep this file identical in the Interviewer and Candidate apps.
+ * Shared jobround.ai legal copy. Keep this file identical in the Interviewer and Candidate apps.
  * Every `pending` block marks a term that still needs company approval.
  */
 

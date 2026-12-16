@@ -87,14 +87,23 @@ const BOOKING_COLUMNS = [
   'updated_at',
 ].join(', ')
 
+const BOOKING_COLUMNS_WITH_MATCH = `${BOOKING_COLUMNS}, match_skills`
+
 const CANDIDATE_EMBED =
   'candidate_profiles ( target_role, candidate_level, profiles ( full_name ), candidate_skills ( skill ), candidate_preferences ( skills ) )'
+
+const BOOKING_SELECT_WITH_MATCH = `${BOOKING_COLUMNS_WITH_MATCH}, interviewer_services ( name, interview_type, duration_min ), ${CANDIDATE_EMBED}`
 
 const BOOKING_SELECT_WITH_CANDIDATE = `${BOOKING_COLUMNS}, interviewer_services ( name, interview_type, duration_min ), ${CANDIDATE_EMBED}`
 
 const BOOKING_SELECT_CORE = `${BOOKING_COLUMNS}, interviewer_services ( name, interview_type, duration_min )`
 
-const BOOKING_SELECTS = [BOOKING_SELECT_WITH_CANDIDATE, BOOKING_SELECT_CORE, BOOKING_COLUMNS] as const
+const BOOKING_SELECTS = [
+  BOOKING_SELECT_WITH_MATCH,
+  BOOKING_SELECT_WITH_CANDIDATE,
+  BOOKING_SELECT_CORE,
+  BOOKING_COLUMNS,
+] as const
 
 const SUMMARY_SELECT = 'booking_id, candidate_profile_id, display_name, target_role, candidate_level, skills'
 
@@ -240,6 +249,10 @@ function candidateFromEmbed(
   }
 }
 
+function bookingMatchSkills(row: Record<string, unknown>) {
+  return readSkillList(row.match_skills)
+}
+
 function parseSummary(value: unknown): BookingCandidateSummary | null {
   const row = asRecord(value)
   if (!row) return null
@@ -270,8 +283,7 @@ function mergeCandidate(
     name: preferSummaryName ? summaryName : preferExistingName ? existing.name : summaryName || existing.name || 'Candidate',
     targetRole: summary.target_role ?? existing.targetRole,
     candidateLevel: summary.candidate_level ?? existing.candidateLevel,
-    // Embed already prefers matching preferences; keep those over the summary
-    // aggregate which historically listed every candidate_skills row.
+    // Booking snapshot and Find skills stay ahead of the full profile list.
     skills: existing.skills.length > 0 ? existing.skills : summary.skills,
   }
 }
@@ -321,6 +333,8 @@ export function parseBooking(value: unknown): InterviewerBooking | null {
   }
 
   const service = asRecord(row.interviewer_services)
+  const candidate = candidateFromEmbed(candidateProfileId, row.candidate_profiles)
+  const matchSkills = bookingMatchSkills(row)
   return {
     id,
     candidateProfileId,
@@ -342,7 +356,7 @@ export function parseBooking(value: unknown): InterviewerBooking | null {
     updatedAt,
     serviceName: (service && readString(service, 'name')) || 'Interview',
     interviewType: (service && readString(service, 'interview_type')) || 'Interview',
-    candidate: candidateFromEmbed(candidateProfileId, row.candidate_profiles),
+    candidate: matchSkills.length > 0 ? { ...candidate, skills: matchSkills } : candidate,
   }
 }
 
