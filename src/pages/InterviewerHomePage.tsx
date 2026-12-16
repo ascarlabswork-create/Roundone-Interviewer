@@ -7,10 +7,10 @@ import { Card, EmptyState, ErrorState, FieldLabel, Skeleton, TextInput } from '.
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
 import { formatDateShortInZone, formatTimeInZone } from '../lib/dates.ts'
 import { useAsync } from '../lib/useAsync.ts'
-import { interviewConfirmedCopy } from '../components/interview/JoinInterviewControls.tsx'
+import { interviewConfirmedCopy, JoinInterviewControls } from '../components/interview/JoinInterviewControls.tsx'
 import { acceptBookingForInterview, type AcceptedInterview } from '../services/bookingRealtime.ts'
 import { loadMyInterviewBoard } from '../services/interviewSessions.ts'
-import { pendingBookingRequests } from '../services/interviewerDashboard.ts'
+import { pendingBookingRequests, upcomingInterviews } from '../services/interviewerDashboard.ts'
 import {
   BOOKING_ALREADY_UPDATED,
   canRescheduleBooking,
@@ -57,6 +57,11 @@ export function InterviewerHomePage() {
     if (board.status !== 'success') return []
     return sortByStart(pendingBookingRequests(board.data.bookings))
   }, [board])
+  const upcoming = useMemo(() => {
+    if (board.status !== 'success') return []
+    return upcomingInterviews(board.data.bookings, board.data.bookings.length)
+  }, [board])
+  const sessions = board.status === 'success' ? board.data.sessions : undefined
 
   async function runBookingAction(id: string, action: () => Promise<unknown>, successMessage: string | (() => string)) {
     setActingId(id)
@@ -124,7 +129,7 @@ export function InterviewerHomePage() {
     <div className="space-y-6">
       <ExpertsPageHero
         title={`Welcome, ${firstName}`}
-        subtitle="When a candidate books, accept, reject, or reschedule the request here."
+        subtitle="Accept new requests here. Accepted interviews stay on this page as upcoming sessions."
       />
 
       <section className="rounded-2xl border border-navy-950/8 bg-white/60 p-4 shadow-sm backdrop-blur sm:p-5">
@@ -171,6 +176,66 @@ export function InterviewerHomePage() {
                       <Button size="md" variant="outline" disabled={locked} onClick={() => void onReject(booking.id)}>
                         Reject
                       </Button>
+                      {canReschedule ? (
+                        <Button size="md" variant="ghost" disabled={locked} onClick={() => openReschedule(booking)}>
+                          Reschedule
+                        </Button>
+                      ) : null}
+                    </div>
+                  </Card>
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
+      </section>
+
+      <section className="rounded-2xl border border-navy-950/8 bg-white/60 p-4 shadow-sm backdrop-blur sm:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-navy-950">Upcoming interviews</h2>
+          <Link to="/interviewer/bookings?tab=upcoming" className="text-sm font-medium text-coral-700 hover:text-coral-800">
+            All upcoming
+          </Link>
+        </div>
+
+        {board.status === 'loading' ? <Skeleton className="h-32" /> : null}
+        {board.status === 'error' ? <ErrorState body={board.error} onRetry={board.reload} /> : null}
+
+        {board.status === 'success' && upcoming.length === 0 ? (
+          <Card className="border-dashed bg-white/80 p-2">
+            <EmptyState
+              title="No upcoming interviews"
+              body="After you accept a request, the confirmed interview appears here so you can join when it starts."
+            />
+          </Card>
+        ) : null}
+
+        {board.status === 'success' && upcoming.length > 0 ? (
+          <ul className="space-y-3">
+            {upcoming.map((booking) => {
+              const locked = actingId !== null
+              const canReschedule = canRescheduleBooking(booking)
+              return (
+                <li key={booking.id}>
+                  <Card className="p-4 sm:p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <CandidateLine booking={booking} />
+                      <LiveBookingStatusBadge status={booking.status} />
+                    </div>
+                    <p className="mt-3 text-sm text-slate-600">
+                      {formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)} ·{' '}
+                      {formatTimeInZone(booking.startsAtUtc, booking.displayTimezone)}
+                    </p>
+                    <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                      <JoinInterviewControls booking={booking} session={sessions?.get(booking.id)} size="md" />
+                      <Link to={`/interviewer/interview/${booking.id}`}>
+                        <Button size="md">Open Interview</Button>
+                      </Link>
+                      <Link to="/interviewer/bookings?tab=upcoming">
+                        <Button size="md" variant="outline">
+                          View booking
+                        </Button>
+                      </Link>
                       {canReschedule ? (
                         <Button size="md" variant="ghost" disabled={locked} onClick={() => openReschedule(booking)}>
                           Reschedule
