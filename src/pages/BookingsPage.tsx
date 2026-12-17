@@ -25,8 +25,10 @@ import {
   BOOKING_NOT_YET_LISTED,
   bookingsForTab,
   canCancelBooking,
+  canDeleteBooking,
   canRescheduleBooking,
   cancelMyBooking,
+  deleteMyBooking,
   getMyBooking,
   isActionableBookingRequest,
   isBookingId,
@@ -89,6 +91,7 @@ export function BookingsPage() {
   const [rejectId, setRejectId] = useState<string | null>(null)
   const [rejectReason, setRejectReason] = useState('')
   const [cancelId, setCancelId] = useState<string | null>(null)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
   const [rescheduleFor, setRescheduleFor] = useState<InterviewerBooking | null>(null)
   const [rescheduleDate, setRescheduleDate] = useState('')
   const [rescheduleSlots, setRescheduleSlots] = useState<BookableSlotRow[]>([])
@@ -225,6 +228,14 @@ export function BookingsPage() {
     setCancelId(null)
   }
 
+  async function onDeleteConfirm() {
+    if (!deleteId) return
+    const id = deleteId
+    await runAction(id, () => deleteMyBooking(id), 'Booking deleted')
+    setDeleteId(null)
+    if (detailId === id) setDetailId(null)
+  }
+
   async function loadRescheduleSlots(booking: InterviewerBooking, date: string) {
     setRescheduleLoading(true)
     try {
@@ -299,6 +310,7 @@ export function BookingsPage() {
                 setRejectReason('')
               }}
               onCancel={() => setCancelId(booking.id)}
+              onDelete={() => setDeleteId(booking.id)}
               onReschedule={() => {
                 const date = booking.startsAtUtc.slice(0, 10)
                 setRescheduleFor(booking)
@@ -336,6 +348,10 @@ export function BookingsPage() {
             }}
             onCancel={() => {
               setCancelId(detail.id)
+              closeDetails()
+            }}
+            onDelete={() => {
+              setDeleteId(detail.id)
               closeDetails()
             }}
           />
@@ -379,6 +395,22 @@ export function BookingsPage() {
         </p>
         <Button className="mt-6" fullWidth variant="danger" onClick={() => void onCancelConfirm()} disabled={Boolean(actingId)}>
           {actingId ? 'Cancelling…' : 'Cancel booking'}
+        </Button>
+      </SlideOver>
+
+      <SlideOver
+        title="Delete booking"
+        open={Boolean(deleteId)}
+        onClose={() => {
+          if (actingId) return
+          setDeleteId(null)
+        }}
+      >
+        <p className="text-sm text-slate-600">
+          This removes the closed booking from your Bookings, Home, and Dashboard lists.
+        </p>
+        <Button className="mt-6" fullWidth variant="danger" onClick={() => void onDeleteConfirm()} disabled={Boolean(actingId)}>
+          {actingId ? 'Deleting…' : 'Delete booking'}
         </Button>
       </SlideOver>
 
@@ -481,6 +513,7 @@ function BookingCard({
   onAccept,
   onReject,
   onCancel,
+  onDelete,
   onReschedule,
   onDetails,
 }: {
@@ -491,6 +524,7 @@ function BookingCard({
   onAccept: (id: string) => void
   onReject: () => void
   onCancel: () => void
+  onDelete: () => void
   onReschedule: () => void
   onDetails: () => void
 }) {
@@ -533,6 +567,7 @@ function BookingCard({
           onAccept={onAccept}
           onReject={onReject}
           onCancel={onCancel}
+          onDelete={onDelete}
           onReschedule={onReschedule}
           onDetails={onDetails}
           session={session}
@@ -552,6 +587,7 @@ function BookingDetails({
   onReject,
   onReschedule,
   onCancel,
+  onDelete,
 }: {
   booking: InterviewerBooking
   session: InterviewSessionRecord | null
@@ -561,12 +597,14 @@ function BookingDetails({
   onReject: () => void
   onReschedule: () => void
   onCancel: () => void
+  onDelete: () => void
 }) {
   const actionable = isActionableBookingRequest(booking)
   const busy = actingId === booking.id
   const locked = actingId !== null
   const canReschedule = canRescheduleBooking(booking)
   const canCancel = canCancelBooking(booking)
+  const canDelete = canDeleteBooking(booking)
   const fee = formatINR(Math.trunc(booking.sessionFeePaise / 100))
   const addedService = addedBookingServiceName(booking.serviceId, booking.serviceName)
   return (
@@ -699,6 +737,11 @@ function BookingDetails({
               Cancel booking
             </Button>
           ) : null}
+          {canDelete ? (
+            <Button fullWidth variant="ghost" onClick={onDelete} disabled={locked}>
+              Delete booking
+            </Button>
+          ) : null}
           <FeedbackAction booking={booking} hasFeedback={hasFeedback} size="md" />
         </div>
       )}
@@ -714,6 +757,7 @@ function BookingActions({
   onAccept,
   onReject,
   onCancel,
+  onDelete,
   onReschedule,
   onDetails,
 }: {
@@ -724,6 +768,7 @@ function BookingActions({
   onAccept: (id: string) => void
   onReject: () => void
   onCancel: () => void
+  onDelete: () => void
   onReschedule: () => void
   onDetails: () => void
 }) {
@@ -732,6 +777,7 @@ function BookingActions({
   const pending = isActionableBookingRequest(booking)
   const showReschedule = canRescheduleBooking(booking)
   const showCancel = canCancelBooking(booking)
+  const showDelete = canDeleteBooking(booking)
 
   return (
     <div className="flex flex-col gap-3 border-t border-navy-950/8 pt-4">
@@ -770,6 +816,11 @@ function BookingActions({
           <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={onDetails} disabled={locked}>
             Details
           </Button>
+          {showDelete ? (
+            <Button size="sm" variant="ghost" className="w-full sm:w-auto" onClick={onDelete} disabled={locked}>
+              Delete
+            </Button>
+          ) : null}
           <FeedbackAction booking={booking} hasFeedback={hasFeedback} disabled={locked} />
         </div>
       )}
