@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   bookingsForTab,
+  canDeleteBooking,
   canRescheduleBooking,
   isUpcomingInterview,
   parseBooking,
@@ -144,6 +145,15 @@ describe('parseBooking', () => {
     const cancelled = parseBooking({ ...DB_ROW, status: 'cancelled' })
     expect(rejected && canRescheduleBooking(rejected)).toBe(false)
     expect(cancelled && canRescheduleBooking(cancelled)).toBe(false)
+  })
+
+  it('offers delete for closed bookings and keeps active bookings', () => {
+    expect(canDeleteBooking({ status: 'expired' })).toBe(true)
+    expect(canDeleteBooking({ status: 'cancelled' })).toBe(true)
+    expect(canDeleteBooking({ status: 'rejected' })).toBe(true)
+    expect(canDeleteBooking({ status: 'confirmed' })).toBe(false)
+    expect(canDeleteBooking({ status: 'requested' })).toBe(false)
+    expect(canDeleteBooking({ status: 'completed' })).toBe(false)
   })
 
   it('still rejects rows missing required identifiers', () => {

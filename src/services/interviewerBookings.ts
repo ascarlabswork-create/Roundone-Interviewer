@@ -1,3 +1,4 @@
+import { hideBookingForInterviewer, isHiddenBooking } from '../lib/hiddenBookings.ts'
 import { interviewSchedule } from '../lib/interviewTiming.ts'
 import { supabase } from '../lib/supabase.ts'
 import { getCurrentInterviewer } from './interviewer.ts'
@@ -501,6 +502,7 @@ export async function getMyBookings(): Promise<InterviewerBooking[]> {
       const bookings = (result.data ?? [])
         .map(parseBooking)
         .filter((item): item is InterviewerBooking => item !== null)
+        .filter((item) => !isHiddenBooking(interviewerProfileId, item.id))
       const summaries = await getSummariesByBookingId(bookings.map((item) => item.id))
       return mergeSummaries(bookings, summaries)
     }
@@ -594,6 +596,24 @@ export async function rejectBooking(bookingId: string, reason?: string): Promise
 
 export function canCancelBooking(booking: InterviewerBooking) {
   return booking.status === 'requested' || booking.status === 'confirmed'
+}
+
+export function canDeleteBooking(booking: Pick<InterviewerBooking, 'status'>) {
+  return (
+    booking.status === 'expired' ||
+    booking.status === 'cancelled' ||
+    booking.status === 'rejected' ||
+    booking.status === 'rescheduled' ||
+    booking.status === 'no_show'
+  )
+}
+
+export async function deleteMyBooking(bookingId: string): Promise<void> {
+  if (!isUuid(bookingId)) throw new Error('Booking not found.')
+  const interviewerProfileId = await myInterviewerProfileId()
+  const current = await getMyBooking(bookingId)
+  if (!canDeleteBooking(current)) throw new Error('Only closed bookings can be deleted.')
+  hideBookingForInterviewer(interviewerProfileId, bookingId)
 }
 
 export function canRescheduleBooking(booking: InterviewerBooking) {
