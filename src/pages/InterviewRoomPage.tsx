@@ -42,6 +42,7 @@ import { Button } from '../components/ui/Button.tsx'
 import { Skeleton } from '../components/ui/primitives.tsx'
 import { cn } from '../lib/cn.ts'
 import { interviewFileName } from '../lib/saveToComputer.ts'
+import { bookingSessionName } from '../lib/bookingOffer.ts'
 import { formatDateShortInZone, formatTimeInZone, timezoneLabel } from '../lib/dates.ts'
 import { formatCountdown } from '../lib/interviewTiming.ts'
 import { useAsync } from '../lib/useAsync.ts'
@@ -659,7 +660,7 @@ function LiveCallRoom({
             <p className="font-medium">{booking.candidate.name}</p>
             {fullscreen.active ? null : (
               <p className="text-xs text-white/60">
-                {booking.serviceName} · {formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)} ·{' '}
+                {bookingSessionName(booking)} · {formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)} ·{' '}
                 {formatTimeInZone(booking.startsAtUtc, booking.displayTimezone)} ({timezoneLabel(booking.displayTimezone)})
               </p>
             )}

@@ -3,6 +3,7 @@ import { Button } from '../components/ui/Button.tsx'
 import { LiveBookingStatusBadge } from '../components/ui/StatusBadge.tsx'
 import { VisibilityLabel } from '../components/ui/VisibilityLabel.tsx'
 import { Badge, Card, ErrorState, Skeleton } from '../components/ui/primitives.tsx'
+import { bookingSessionName } from '../lib/bookingOffer.ts'
 import { formatDateShortInZone, formatTimeInZone } from '../lib/dates.ts'
 import { useAsync } from '../lib/useAsync.ts'
 import { READINESS_LABELS } from '../services/interviewerFeedback.ts'
@@ -65,7 +66,7 @@ export function CandidateDetailPage() {
           {bookings.map((booking) => (
             <div key={booking.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
               <div>
-                <p className="font-medium text-navy-950">{booking.serviceName}</p>
+                <p className="font-medium text-navy-950">{bookingSessionName(booking)}</p>
                 <p className="text-sm text-slate-600">
                   {formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)} ·{' '}
                   {formatTimeInZone(booking.startsAtUtc, booking.displayTimezone)}

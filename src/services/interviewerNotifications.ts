@@ -1,3 +1,4 @@
+import { addedBookingServiceName } from '../lib/bookingOffer.ts'
 import { formatDateShortInZone, formatTimeInZone } from '../lib/dates.ts'
 import { supabase } from '../lib/supabase.ts'
 import { requireUser } from './auth.ts'
@@ -215,7 +216,11 @@ export function notificationDisplay(
     const payloadCandidate = typeof item.payload.candidate_name === 'string' ? item.payload.candidate_name : null
     const payloadService = typeof item.payload.service_name === 'string' ? item.payload.service_name : null
     const candidate = booking.candidate.name?.trim() || payloadCandidate || 'A candidate'
-    const service = booking.serviceName?.trim() || payloadService || 'a session'
+    const service =
+      addedBookingServiceName(booking.serviceId, booking.serviceName) ??
+      booking.interviewType?.trim() ??
+      payloadService ??
+      'a session'
     const startsAt = booking.startsAtUtc ?? (typeof item.payload.starts_at === 'string' ? item.payload.starts_at : null)
     const tz = booking.displayTimezone ?? (typeof item.payload.timezone === 'string' ? item.payload.timezone : 'Asia/Kolkata')
     return {
@@ -238,7 +243,7 @@ export function notificationDisplay(
     return {
       title: 'Booking Confirmed',
       body: booking
-        ? `${booking.candidate.name} · ${booking.serviceName} is confirmed.`
+        ? `${booking.candidate.name} · ${addedBookingServiceName(booking.serviceId, booking.serviceName) ?? booking.interviewType} is confirmed.`
         : item.body,
       dateLabel,
       timeLabel,
@@ -249,7 +254,7 @@ export function notificationDisplay(
     return {
       title: 'Booking Rejected',
       body: booking
-        ? `${booking.candidate.name} · ${booking.serviceName} was rejected.`
+        ? `${booking.candidate.name} · ${addedBookingServiceName(booking.serviceId, booking.serviceName) ?? booking.interviewType} was rejected.`
         : item.body,
       dateLabel,
       timeLabel,
@@ -259,7 +264,9 @@ export function notificationDisplay(
   if (item.kind === 'booking_cancelled') {
     return {
       title: item.title,
-      body: booking ? `${booking.candidate.name} · ${booking.serviceName} was cancelled.` : item.body,
+      body: booking
+        ? `${booking.candidate.name} · ${addedBookingServiceName(booking.serviceId, booking.serviceName) ?? booking.interviewType} was cancelled.`
+        : item.body,
       dateLabel,
       timeLabel,
       actionLabel: hasBookingLink ? 'View booking' : null,
@@ -268,7 +275,9 @@ export function notificationDisplay(
   if (item.kind === 'booking_rescheduled') {
     return {
       title: item.title,
-      body: booking ? `${booking.serviceName} was moved to a new time.` : item.body,
+      body: booking
+        ? `${addedBookingServiceName(booking.serviceId, booking.serviceName) ?? booking.interviewType} was moved to a new time.`
+        : item.body,
       dateLabel,
       timeLabel,
       actionLabel: hasBookingLink ? 'View booking' : null,

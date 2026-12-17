@@ -8,6 +8,7 @@ import { LiveBookingStatusBadge } from '../components/ui/StatusBadge.tsx'
 import { SlideOver, Tabs } from '../components/ui/dashboard.tsx'
 import { Card, EmptyState, ErrorState, FieldLabel, Skeleton, TextArea, TextInput } from '../components/ui/primitives.tsx'
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
+import { addedBookingServiceName } from '../lib/bookingOffer.ts'
 import { interviewSkillsLabel, targetRoleLabel } from '../lib/bookingCandidateLabels.ts'
 import {
   formatDateLongInZone,
@@ -494,6 +495,7 @@ function BookingCard({
   onDetails: () => void
 }) {
   const pending = isActionableBookingRequest(booking)
+  const addedService = addedBookingServiceName(booking.serviceId, booking.serviceName)
   return (
     <Card
       className={`overflow-hidden p-0 ${pending ? 'border-l-4 border-l-coral-500' : ''}`}
@@ -519,7 +521,7 @@ function BookingCard({
               value={formatTimeInZone(booking.startsAtUtc, booking.displayTimezone)}
             />
             <MetaItem icon={Timer} label="Duration" value={`${booking.durationMin} minutes`} />
-            <MetaItem icon={Briefcase} label="Service" value={booking.serviceName} />
+            {addedService ? <MetaItem icon={Briefcase} label="Service" value={addedService} /> : null}
             <MetaItem icon={Layers} label="Type" value={booking.interviewType} />
             <MetaItem icon={Globe2} label="Timezone" value={timezoneLabel(booking.displayTimezone)} />
           </div>
@@ -566,6 +568,7 @@ function BookingDetails({
   const canReschedule = canRescheduleBooking(booking)
   const canCancel = canCancelBooking(booking)
   const fee = formatINR(Math.trunc(booking.sessionFeePaise / 100))
+  const addedService = addedBookingServiceName(booking.serviceId, booking.serviceName)
   return (
     <div className="space-y-4 text-sm">
       <div className="rounded-2xl border border-navy-950/8 bg-paper/70 p-4">
@@ -600,12 +603,16 @@ function BookingDetails({
       </div>
 
       <div className="rounded-2xl border border-navy-950/8 bg-white p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Service</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          {addedService ? 'Service' : 'Interview'}
+        </p>
         <dl className="mt-3 grid grid-cols-2 gap-3">
-          <div>
-            <dt className="text-xs text-slate-500">Service</dt>
-            <dd className="mt-0.5 font-medium text-navy-950">{booking.serviceName}</dd>
-          </div>
+          {addedService ? (
+            <div>
+              <dt className="text-xs text-slate-500">Service</dt>
+              <dd className="mt-0.5 font-medium text-navy-950">{addedService}</dd>
+            </div>
+          ) : null}
           <div>
             <dt className="text-xs text-slate-500">Interview type</dt>
             <dd className="mt-0.5 font-medium text-navy-950">{booking.interviewType}</dd>

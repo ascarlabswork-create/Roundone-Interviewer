@@ -9,6 +9,7 @@ import { VisibilityLabel } from '../components/ui/VisibilityLabel.tsx'
 import { Card, ErrorState, FieldLabel, Skeleton, TextArea } from '../components/ui/primitives.tsx'
 import { SuggestionChips } from '../components/ui/suggestions.tsx'
 import { IMPROVEMENT_TAGS, STRENGTH_TAGS } from '../data/catalogs.ts'
+import { addedBookingServiceName } from '../lib/bookingOffer.ts'
 import { formatDateLongInZone, formatTimeInZone, timezoneLabel } from '../lib/dates.ts'
 import { useAsync } from '../lib/useAsync.ts'
 import { cn } from '../lib/cn.ts'
@@ -148,7 +149,12 @@ export function FeedbackPage() {
         <SummaryField label="Candidate" value={booking.candidate.name} />
         <SummaryField label="Target role" value={booking.candidate.targetRole || '—'} />
         <SummaryField label="Interview type" value={booking.interviewType} />
-        <SummaryField label="Service" value={booking.serviceName} />
+        {addedBookingServiceName(booking.serviceId, booking.serviceName) ? (
+          <SummaryField
+            label="Service"
+            value={addedBookingServiceName(booking.serviceId, booking.serviceName) ?? booking.serviceName}
+          />
+        ) : null}
         <SummaryField
           label="Interview date"
           value={`${formatDateLongInZone(booking.startsAtUtc, booking.displayTimezone)} · ${formatTimeInZone(booking.startsAtUtc, booking.displayTimezone)} (${timezoneLabel(booking.displayTimezone)})`}

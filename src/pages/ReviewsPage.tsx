@@ -8,6 +8,7 @@ import { Card, EmptyState, ErrorState, Skeleton } from '../components/ui/primiti
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
 import { REVIEW_DIMENSIONS } from '../data/catalogs.ts'
 import { formatCount } from '../lib/format.ts'
+import { bookingSessionName } from '../lib/bookingOffer.ts'
 import { formatDateShortInZone, formatReviewDate, formatTimeInZone } from '../lib/dates.ts'
 import { useAsync } from '../lib/useAsync.ts'
 import { loadMyInterviewBoard } from '../services/interviewSessions.ts'
@@ -324,7 +325,7 @@ function CandidateReviewCard({
         <p className="font-medium text-navy-950">{booking.candidate.name}</p>
         {roleLine ? <p className="mt-0.5 text-sm text-slate-600">{roleLine}</p> : null}
         <p className="mt-1 text-sm text-slate-500">
-          {booking.serviceName}
+          {bookingSessionName(booking)}
           <span className="mx-2">·</span>
           {formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)}{' '}
           {formatTimeInZone(booking.startsAtUtc, booking.displayTimezone)}

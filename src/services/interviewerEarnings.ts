@@ -1,3 +1,4 @@
+import { addedBookingServiceName } from '../lib/bookingOffer.ts'
 import { getCurrentInterviewer } from './interviewer.ts'
 import {
   listMyBookingsWithStatuses,
@@ -18,6 +19,7 @@ export type EarningsRow = {
   bookingId: string
   startsAtUtc: string
   candidateName: string
+  serviceId: string
   serviceName: string
   interviewType: string
   status: DbBookingStatus
@@ -112,6 +114,7 @@ function toRow(booking: InterviewerBooking): EarningsRow {
     bookingId: booking.id,
     startsAtUtc: booking.startsAtUtc,
     candidateName: booking.candidate.name,
+    serviceId: booking.serviceId,
     serviceName: booking.serviceName,
     interviewType: booking.interviewType,
     status: booking.status,
@@ -159,14 +162,16 @@ function groupMonths(rows: EarningsRow[], timeZone: string): EarningsMonth[] {
 function groupServices(rows: EarningsRow[]): EarningsService[] {
   const byName = new Map<string, EarningsService>()
   for (const row of rows) {
-    const current = byName.get(row.serviceName) ?? {
-      serviceName: row.serviceName,
+    const serviceName = addedBookingServiceName(row.serviceId, row.serviceName)
+    if (!serviceName) continue
+    const current = byName.get(serviceName) ?? {
+      serviceName,
       completedCount: 0,
       netPaise: 0,
     }
     current.completedCount += 1
     current.netPaise += row.netPaise
-    byName.set(row.serviceName, current)
+    byName.set(serviceName, current)
   }
   return [...byName.values()].sort((a, b) => b.netPaise - a.netPaise)
 }

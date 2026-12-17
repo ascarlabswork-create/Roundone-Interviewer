@@ -1,6 +1,7 @@
 import { CalendarClock, Clock, Lock, PlayCircle, UserRound } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { bookingSessionName } from '../../lib/bookingOffer.ts'
 import { formatDateLongInZone, formatTimeInZone, timezoneLabel } from '../../lib/dates.ts'
 import { candidateStatusCopy } from '../../lib/interviewLobby.ts'
 import {
@@ -72,7 +73,7 @@ export function PreInterviewLobby({
 
         <aside className="space-y-4">
           <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <p className="text-sm text-white/60">{booking.serviceName}</p>
+            <p className="text-sm text-white/60">{bookingSessionName(booking)}</p>
             <h2 className="mt-1 text-xl font-semibold">Interview starts at {startsAtCopy}</h2>
             <p className="mt-1 text-sm text-white/80">{statusCopy}</p>
             <p className="mt-1 text-sm text-white/70">

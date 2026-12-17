@@ -5,7 +5,7 @@ import { LiveBookingStatusBadge } from '../components/ui/StatusBadge.tsx'
 import { SlideOver } from '../components/ui/dashboard.tsx'
 import { Card, EmptyState, ErrorState, FieldLabel, Skeleton, TextInput } from '../components/ui/primitives.tsx'
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
-import { bookingOfferLabel } from '../lib/bookingOffer.ts'
+import { addedBookingServiceName, bookingOfferLabel } from '../lib/bookingOffer.ts'
 import { interviewSkillsLabel, targetRoleLabel } from '../lib/bookingCandidateLabels.ts'
 import { formatDateShortInZone, formatTimeInZone } from '../lib/dates.ts'
 import { useAsync } from '../lib/useAsync.ts'
@@ -39,7 +39,11 @@ function CandidateLine({ booking }: { booking: InterviewerBooking }) {
       {roleLine ? <p className="mt-0.5 text-sm text-slate-600">{roleLine}</p> : null}
       {skillsLine ? <p className="mt-0.5 text-sm text-slate-600">{skillsLine}</p> : null}
       <p className="mt-0.5 text-sm text-slate-600">
-        {bookingOfferLabel(booking.serviceName, booking.interviewType, booking.durationMin)}
+        {bookingOfferLabel(
+          addedBookingServiceName(booking.serviceId, booking.serviceName) ?? '',
+          booking.interviewType,
+          booking.durationMin,
+        )}
       </p>
     </div>
   )
