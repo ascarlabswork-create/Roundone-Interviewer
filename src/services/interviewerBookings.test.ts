@@ -164,10 +164,10 @@ describe('parseBooking', () => {
     expect(booking?.candidate.name).toBe('Asha Verma')
     expect(booking?.candidate.targetRole).toBe('Backend Engineer')
     expect(booking?.candidate.candidateLevel).toBe('Mid')
-    expect(booking?.candidate.skills).toEqual(['TypeScript', 'Postgres'])
+    expect(booking?.candidate.skills).toEqual([])
   })
 
-  it('prefers matching preference skills over the full candidate_skills list', () => {
+  it('does not guess skills from Find preferences or the full profile list', () => {
     const booking = parseBooking({
       ...DB_ROW,
       candidate_profiles: {
@@ -183,7 +183,7 @@ describe('parseBooking', () => {
         candidate_preferences: { skills: ['Python', 'Java'] },
       },
     })
-    expect(booking?.candidate.skills).toEqual(['Python', 'Java'])
+    expect(booking?.candidate.skills).toEqual([])
   })
 
   it('shows the booking match skills even when the profile lists extra skills', () => {
@@ -199,9 +199,25 @@ describe('parseBooking', () => {
           { skill: 'SQL' },
           { skill: 'Machine Learning' },
         ],
-        candidate_preferences: { skills: ['Python', 'SQL', 'Machine Learning'] },
+        candidate_preferences: { skills: ['SQL'] },
       },
     })
+    expect(booking?.candidate.targetRole).toBe('Product Manager')
+    expect(booking?.candidate.skills).toEqual(['Python'])
+  })
+
+  it('keeps a Python booking after a later SQL Find search', () => {
+    const booking = parseBooking({
+      ...DB_ROW,
+      match_skills: ['Python'],
+      candidate_profiles: {
+        target_role: 'Backend Developer',
+        profiles: { full_name: 'Duddelly Srimadhan' },
+        candidate_skills: [{ skill: 'Python' }, { skill: 'SQL' }],
+        candidate_preferences: { skills: ['SQL'] },
+      },
+    })
+    expect(booking?.candidate.targetRole).toBe('Backend Developer')
     expect(booking?.candidate.skills).toEqual(['Python'])
   })
 })

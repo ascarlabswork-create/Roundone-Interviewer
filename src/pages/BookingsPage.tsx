@@ -8,6 +8,7 @@ import { LiveBookingStatusBadge } from '../components/ui/StatusBadge.tsx'
 import { SlideOver, Tabs } from '../components/ui/dashboard.tsx'
 import { Card, EmptyState, ErrorState, FieldLabel, Skeleton, TextArea, TextInput } from '../components/ui/primitives.tsx'
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
+import { interviewSkillsLabel, targetRoleLabel } from '../lib/bookingCandidateLabels.ts'
 import {
   formatDateLongInZone,
   formatDateShortInZone,
@@ -430,7 +431,8 @@ export function BookingsPage() {
 }
 
 function CandidateSummary({ candidate }: { candidate: InterviewerBooking['candidate'] }) {
-  const roleLine = [candidate.targetRole, candidate.candidateLevel].filter(Boolean).join(' · ')
+  const roleLine = targetRoleLabel(candidate.targetRole)
+  const skillsLine = interviewSkillsLabel(candidate.skills)
   return (
     <div className="flex min-w-0 items-start gap-3">
       <span
@@ -442,20 +444,7 @@ function CandidateSummary({ candidate }: { candidate: InterviewerBooking['candid
       <div className="min-w-0">
         <p className="text-base font-semibold leading-snug text-navy-950 sm:text-lg">{candidate.name}</p>
         {roleLine ? <p className="mt-0.5 text-sm text-slate-500">{roleLine}</p> : null}
-        {candidate.skills.length > 0 ? (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {candidate.skills.map((skill) => (
-              <span
-                key={skill}
-                className="rounded-full bg-coral-50 px-2.5 py-0.5 text-xs font-medium text-coral-700 ring-1 ring-coral-100"
-              >
-                {skill}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-2 text-xs text-slate-500">No match skills listed</p>
-        )}
+        {skillsLine ? <p className="mt-0.5 text-sm text-slate-500">{skillsLine}</p> : null}
       </div>
     </div>
   )

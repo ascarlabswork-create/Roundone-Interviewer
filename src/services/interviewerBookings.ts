@@ -220,14 +220,6 @@ function readSkillList(value: unknown) {
   return skills
 }
 
-function preferenceSkillsFromEmbed(value: unknown) {
-  const preferences = asRecord(value)
-  if (!preferences) return [] as string[]
-  return readStringArray(preferences.skills)
-    .map((skill) => skill.trim())
-    .filter(Boolean)
-}
-
 function candidateFromEmbed(
   candidateProfileId: string,
   value: unknown,
@@ -236,16 +228,12 @@ function candidateFromEmbed(
   if (!profileRow) return emptyCandidate(candidateProfileId)
   const identity = asRecord(profileRow.profiles)
   const name = identity ? readString(identity, 'full_name')?.trim() : null
-  // Prefer Find/matching preferences over the full profile skill table so
-  // resume-accepted extras do not appear on interviewer bookings.
-  const preferenceSkills = preferenceSkillsFromEmbed(profileRow.candidate_preferences)
-  const profileSkills = readSkillList(profileRow.candidate_skills)
   return {
     candidateProfileId,
     name: name || 'Candidate',
     targetRole: readString(profileRow, 'target_role'),
     candidateLevel: readString(profileRow, 'candidate_level'),
-    skills: preferenceSkills.length > 0 ? preferenceSkills : profileSkills,
+    skills: [],
   }
 }
 
@@ -283,8 +271,8 @@ function mergeCandidate(
     name: preferSummaryName ? summaryName : preferExistingName ? existing.name : summaryName || existing.name || 'Candidate',
     targetRole: summary.target_role ?? existing.targetRole,
     candidateLevel: summary.candidate_level ?? existing.candidateLevel,
-    // Booking snapshot and Find skills stay ahead of the full profile list.
-    skills: existing.skills.length > 0 ? existing.skills : summary.skills,
+    // Only the booking snapshot is shown. Do not fill gaps from Find or profile skills.
+    skills: existing.skills,
   }
 }
 
@@ -356,7 +344,7 @@ export function parseBooking(value: unknown): InterviewerBooking | null {
     updatedAt,
     serviceName: (service && readString(service, 'name')) || 'Interview',
     interviewType: (service && readString(service, 'interview_type')) || 'Interview',
-    candidate: matchSkills.length > 0 ? { ...candidate, skills: matchSkills } : candidate,
+    candidate: { ...candidate, skills: matchSkills },
   }
 }
 
