@@ -5,6 +5,8 @@ import { LiveBookingStatusBadge } from '../components/ui/StatusBadge.tsx'
 import { SlideOver } from '../components/ui/dashboard.tsx'
 import { Card, EmptyState, ErrorState, FieldLabel, Skeleton, TextInput } from '../components/ui/primitives.tsx'
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
+import { bookingOfferLabel } from '../lib/bookingOffer.ts'
+import { interviewSkillsLabel, targetRoleLabel } from '../lib/bookingCandidateLabels.ts'
 import { formatDateShortInZone, formatTimeInZone } from '../lib/dates.ts'
 import { useAsync } from '../lib/useAsync.ts'
 import { interviewConfirmedCopy, JoinInterviewControls } from '../components/interview/JoinInterviewControls.tsx'
@@ -29,13 +31,15 @@ function sortByStart(bookings: InterviewerBooking[]) {
 }
 
 function CandidateLine({ booking }: { booking: InterviewerBooking }) {
-  const roleLine = [booking.candidate.targetRole, booking.candidate.candidateLevel].filter(Boolean).join(' · ')
+  const roleLine = targetRoleLabel(booking.candidate.targetRole)
+  const skillsLine = interviewSkillsLabel(booking.candidate.skills)
   return (
     <div>
       <p className="font-semibold text-navy-950">{booking.candidate.name}</p>
       {roleLine ? <p className="mt-0.5 text-sm text-slate-600">{roleLine}</p> : null}
+      {skillsLine ? <p className="mt-0.5 text-sm text-slate-600">{skillsLine}</p> : null}
       <p className="mt-0.5 text-sm text-slate-600">
-        {booking.serviceName} · {booking.interviewType} · {booking.durationMin} min
+        {bookingOfferLabel(booking.serviceName, booking.interviewType, booking.durationMin)}
       </p>
     </div>
   )

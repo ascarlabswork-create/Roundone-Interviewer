@@ -4,6 +4,7 @@ import { LiveBookingStatusBadge } from '../components/ui/StatusBadge.tsx'
 import { MetricCard, Tabs } from '../components/ui/dashboard.tsx'
 import { Card, EmptyState, ErrorState, Skeleton } from '../components/ui/primitives.tsx'
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
+import { bookingOfferLabel } from '../lib/bookingOffer.ts'
 import { formatDateShortInZone } from '../lib/dates.ts'
 import { formatCount, formatINR } from '../lib/format.ts'
 import { useAsync } from '../lib/useAsync.ts'
@@ -104,7 +105,7 @@ export function EarningsPage() {
                       <div>
                         <p className="font-medium text-navy-950">{item.candidateName}</p>
                         <p className="text-sm text-slate-600">
-                          {item.serviceName} · {item.interviewType}
+                          {bookingOfferLabel(item.serviceName, item.interviewType)}
                         </p>
                         <p className="mt-1 text-xs text-slate-400">
                           {formatDateShortInZone(item.startsAtUtc, state.data.timezone)}

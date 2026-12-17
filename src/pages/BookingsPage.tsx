@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Briefcase, CalendarDays, Clock3, Globe2, Layers, Timer } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button.tsx'
-import { DataTable, TableRow, Td } from '../components/ui/DataTable.tsx'
 import { FeedbackAction } from '../components/interview/FeedbackAction.tsx'
 import { JoinInterviewControls, interviewConfirmedCopy } from '../components/interview/JoinInterviewControls.tsx'
 import { LiveBookingStatusBadge } from '../components/ui/StatusBadge.tsx'
 import { SlideOver, Tabs } from '../components/ui/dashboard.tsx'
-import { Badge, Card, EmptyState, ErrorState, FieldLabel, Skeleton, TextArea, TextInput } from '../components/ui/primitives.tsx'
+import { Card, EmptyState, ErrorState, FieldLabel, Skeleton, TextArea, TextInput } from '../components/ui/primitives.tsx'
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
+import { interviewSkillsLabel, targetRoleLabel } from '../lib/bookingCandidateLabels.ts'
 import {
   formatDateLongInZone,
   formatDateShortInZone,
@@ -15,7 +16,7 @@ import {
   formatTimeInZone,
   timezoneLabel,
 } from '../lib/dates.ts'
-import { formatINR } from '../lib/format.ts'
+import { formatINR, initials } from '../lib/format.ts'
 import { useAsync } from '../lib/useAsync.ts'
 import {
   BOOKING_ALREADY_UPDATED,
@@ -283,90 +284,30 @@ export function BookingsPage() {
       ) : null}
 
       {board && rows.length > 0 ? (
-        <>
-          <DataTable
-            headers={['Candidate', 'Service', 'Interview Type', 'Date', 'Time', 'Duration', 'Timezone', 'Status', '']}
-          >
-            {rows.map((booking) => (
-              <TableRow key={booking.id}>
-                <Td>
-                  <CandidateSummary candidate={booking.candidate} />
-                </Td>
-                <Td>{booking.serviceName}</Td>
-                <Td>{booking.interviewType}</Td>
-                <Td>{formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)}</Td>
-                <Td>{formatTimeInZone(booking.startsAtUtc, booking.displayTimezone)}</Td>
-                <Td>{booking.durationMin} minutes</Td>
-                <Td>{timezoneLabel(booking.displayTimezone)}</Td>
-                <Td>
-                  <LiveBookingStatusBadge status={booking.status} />
-                </Td>
-                <Td>
-                  <BookingActions
-                    booking={booking}
-                    actingId={actingId}
-                    onAccept={onAccept}
-                    onReject={() => {
-                      setRejectId(booking.id)
-                      setRejectReason('')
-                    }}
-                    onCancel={() => setCancelId(booking.id)}
-                    onReschedule={() => {
-                      const date = booking.startsAtUtc.slice(0, 10)
-                      setRescheduleFor(booking)
-                      setRescheduleDate(date)
-                      void loadRescheduleSlots(booking, date)
-                    }}
-                    onDetails={() => openDetails(booking)}
-                    session={sessions.get(booking.id) ?? null}
-                    hasFeedback={feedbackBookingIds.has(booking.id)}
-                  />
-                </Td>
-              </TableRow>
-            ))}
-          </DataTable>
-
-          <div className="space-y-3 lg:hidden">
-            {rows.map((booking) => (
-              <Card key={booking.id} className="p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <CandidateSummary candidate={booking.candidate} />
-                    <p className="mt-1 text-sm text-slate-600">{booking.serviceName}</p>
-                  </div>
-                  <LiveBookingStatusBadge status={booking.status} />
-                </div>
-                <p className="mt-3 text-sm text-slate-600">
-                  {formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)} ·{' '}
-                  {formatTimeInZone(booking.startsAtUtc, booking.displayTimezone)} · {booking.durationMin} minutes ·{' '}
-                  {timezoneLabel(booking.displayTimezone)}
-                </p>
-                <div className="mt-4">
-                  <BookingActions
-                    booking={booking}
-                    stacked
-                    actingId={actingId}
-                    onAccept={onAccept}
-                    onReject={() => {
-                      setRejectId(booking.id)
-                      setRejectReason('')
-                    }}
-                    onCancel={() => setCancelId(booking.id)}
-                    onReschedule={() => {
-                      const date = booking.startsAtUtc.slice(0, 10)
-                      setRescheduleFor(booking)
-                      setRescheduleDate(date)
-                      void loadRescheduleSlots(booking, date)
-                    }}
-                    onDetails={() => openDetails(booking)}
-                    session={sessions.get(booking.id) ?? null}
-                    hasFeedback={feedbackBookingIds.has(booking.id)}
-                  />
-                </div>
-              </Card>
-            ))}
-          </div>
-        </>
+        <div className="space-y-4">
+          {rows.map((booking) => (
+            <BookingCard
+              key={booking.id}
+              booking={booking}
+              actingId={actingId}
+              session={sessions.get(booking.id) ?? null}
+              hasFeedback={feedbackBookingIds.has(booking.id)}
+              onAccept={onAccept}
+              onReject={() => {
+                setRejectId(booking.id)
+                setRejectReason('')
+              }}
+              onCancel={() => setCancelId(booking.id)}
+              onReschedule={() => {
+                const date = booking.startsAtUtc.slice(0, 10)
+                setRescheduleFor(booking)
+                setRescheduleDate(date)
+                void loadRescheduleSlots(booking, date)
+              }}
+              onDetails={() => openDetails(booking)}
+            />
+          ))}
+        </div>
       ) : null}
 
       <SlideOver
@@ -490,21 +431,113 @@ export function BookingsPage() {
 }
 
 function CandidateSummary({ candidate }: { candidate: InterviewerBooking['candidate'] }) {
-  const roleLine = [candidate.targetRole, candidate.candidateLevel].filter(Boolean).join(' · ')
+  const roleLine = targetRoleLabel(candidate.targetRole)
+  const skillsLine = interviewSkillsLabel(candidate.skills)
   return (
-    <div>
-      <p className="font-medium text-navy-950">{candidate.name}</p>
-      {roleLine ? <p className="text-xs text-slate-500">{roleLine}</p> : null}
-      {candidate.skills.length > 0 ? (
-        <div className="mt-1 flex flex-wrap gap-1">
-          {candidate.skills.map((skill) => (
-            <span key={skill} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-              {skill}
-            </span>
-          ))}
-        </div>
-      ) : null}
+    <div className="flex min-w-0 items-start gap-3">
+      <span
+        aria-hidden="true"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy-900 text-sm font-semibold text-white"
+      >
+        {initials(candidate.name) || 'C'}
+      </span>
+      <div className="min-w-0">
+        <p className="text-base font-semibold leading-snug text-navy-950 sm:text-lg">{candidate.name}</p>
+        {roleLine ? <p className="mt-0.5 text-sm text-slate-500">{roleLine}</p> : null}
+        {skillsLine ? <p className="mt-0.5 text-sm text-slate-500">{skillsLine}</p> : null}
+      </div>
     </div>
+  )
+}
+
+function MetaItem({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof CalendarDays
+  label: string
+  value: string
+}) {
+  return (
+    <div className="flex min-w-0 items-start gap-2.5">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-coral-700 ring-1 ring-navy-950/6">
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
+        <p className="mt-0.5 break-words text-sm font-semibold leading-snug text-navy-950">{value}</p>
+      </div>
+    </div>
+  )
+}
+
+function BookingCard({
+  booking,
+  actingId,
+  session,
+  hasFeedback,
+  onAccept,
+  onReject,
+  onCancel,
+  onReschedule,
+  onDetails,
+}: {
+  booking: InterviewerBooking
+  actingId: string | null
+  session: InterviewSessionRecord | null
+  hasFeedback: boolean
+  onAccept: (id: string) => void
+  onReject: () => void
+  onCancel: () => void
+  onReschedule: () => void
+  onDetails: () => void
+}) {
+  const pending = isActionableBookingRequest(booking)
+  return (
+    <Card
+      className={`overflow-hidden p-0 ${pending ? 'border-l-4 border-l-coral-500' : ''}`}
+    >
+      <div className="flex flex-col gap-4 p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <CandidateSummary candidate={booking.candidate} />
+          <div className="shrink-0">
+            <LiveBookingStatusBadge status={booking.status} />
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-paper/80 px-4 py-4 ring-1 ring-navy-950/6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <MetaItem
+              icon={CalendarDays}
+              label="Date"
+              value={formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)}
+            />
+            <MetaItem
+              icon={Clock3}
+              label="Time"
+              value={formatTimeInZone(booking.startsAtUtc, booking.displayTimezone)}
+            />
+            <MetaItem icon={Timer} label="Duration" value={`${booking.durationMin} minutes`} />
+            <MetaItem icon={Briefcase} label="Service" value={booking.serviceName} />
+            <MetaItem icon={Layers} label="Type" value={booking.interviewType} />
+            <MetaItem icon={Globe2} label="Timezone" value={timezoneLabel(booking.displayTimezone)} />
+          </div>
+        </div>
+
+        <BookingActions
+          booking={booking}
+          actingId={actingId}
+          onAccept={onAccept}
+          onReject={onReject}
+          onCancel={onCancel}
+          onReschedule={onReschedule}
+          onDetails={onDetails}
+          session={session}
+          hasFeedback={hasFeedback}
+        />
+      </div>
+    </Card>
   )
 }
 
@@ -534,10 +567,10 @@ function BookingDetails({
   const canCancel = canCancelBooking(booking)
   const fee = formatINR(Math.trunc(booking.sessionFeePaise / 100))
   return (
-    <div className="space-y-5 text-sm">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Status</p>
-        <div className="mt-1">
+    <div className="space-y-4 text-sm">
+      <div className="rounded-2xl border border-navy-950/8 bg-paper/70 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Status</p>
           <LiveBookingStatusBadge status={booking.status} />
         </div>
         {booking.status === 'pending_payment' ? (
@@ -548,28 +581,15 @@ function BookingDetails({
           <p className="mt-2 text-slate-600">
             This request is no longer waiting for confirmation. The current status is shown above.
           </p>
-        ) : null}
+        ) : (
+          <p className="mt-2 text-slate-600">Review the candidate and schedule, then confirm or reject this request.</p>
+        )}
       </div>
 
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Candidate summary</p>
-        <p className="mt-1 font-medium text-navy-950">{booking.candidate.name}</p>
-        <dl className="mt-2 space-y-1 text-slate-600">
-          <div className="flex flex-wrap justify-between gap-2">
-            <dt>Target role</dt>
-            <dd className="font-medium text-navy-950">{booking.candidate.targetRole || '—'}</dd>
-          </div>
-          <div className="flex flex-wrap justify-between gap-2">
-            <dt>Level</dt>
-            <dd className="font-medium text-navy-950">{booking.candidate.candidateLevel || '—'}</dd>
-          </div>
-        </dl>
-        <div className="mt-2 flex flex-wrap gap-1">
-          {booking.candidate.skills.length > 0 ? (
-            booking.candidate.skills.map((skill) => <Badge key={skill}>{skill}</Badge>)
-          ) : (
-            <span className="text-slate-500">No skills listed</span>
-          )}
+      <div className="rounded-2xl border border-navy-950/8 bg-white p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Candidate</p>
+        <div className="mt-3">
+          <CandidateSummary candidate={booking.candidate} />
         </div>
         <Link
           to={`/interviewer/candidates/${booking.candidate.candidateProfileId}`}
@@ -579,39 +599,39 @@ function BookingDetails({
         </Link>
       </div>
 
-      <div>
+      <div className="rounded-2xl border border-navy-950/8 bg-white p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Service</p>
-        <dl className="mt-2 space-y-1 text-slate-600">
-          <div className="flex flex-wrap justify-between gap-2">
-            <dt>Service</dt>
-            <dd className="font-medium text-navy-950">{booking.serviceName}</dd>
+        <dl className="mt-3 grid grid-cols-2 gap-3">
+          <div>
+            <dt className="text-xs text-slate-500">Service</dt>
+            <dd className="mt-0.5 font-medium text-navy-950">{booking.serviceName}</dd>
           </div>
-          <div className="flex flex-wrap justify-between gap-2">
-            <dt>Interview type</dt>
-            <dd className="font-medium text-navy-950">{booking.interviewType}</dd>
+          <div>
+            <dt className="text-xs text-slate-500">Interview type</dt>
+            <dd className="mt-0.5 font-medium text-navy-950">{booking.interviewType}</dd>
           </div>
-          <div className="flex flex-wrap justify-between gap-2">
-            <dt>Duration</dt>
-            <dd className="font-medium text-navy-950">{booking.durationMin} minutes</dd>
+          <div>
+            <dt className="text-xs text-slate-500">Duration</dt>
+            <dd className="mt-0.5 font-medium text-navy-950">{booking.durationMin} minutes</dd>
           </div>
-          <div className="flex flex-wrap justify-between gap-2">
-            <dt>Fee</dt>
-            <dd className="font-medium text-navy-950">{fee}</dd>
+          <div>
+            <dt className="text-xs text-slate-500">Fee</dt>
+            <dd className="mt-0.5 font-medium text-navy-950">{fee}</dd>
           </div>
         </dl>
       </div>
 
-      <div>
+      <div className="rounded-2xl border border-navy-950/8 bg-white p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Schedule</p>
-        <dl className="mt-2 space-y-1 text-slate-600">
+        <dl className="mt-3 space-y-2">
           <div className="flex flex-wrap justify-between gap-2">
-            <dt>Date</dt>
+            <dt className="text-slate-500">Date</dt>
             <dd className="font-medium text-navy-950">
               {formatDateLongInZone(booking.startsAtUtc, booking.displayTimezone)}
             </dd>
           </div>
           <div className="flex flex-wrap justify-between gap-2">
-            <dt>Time</dt>
+            <dt className="text-slate-500">Time</dt>
             <dd className="max-w-sm text-right font-medium text-navy-950">
               {formatInstantInTwoZones(
                 booking.startsAtUtc,
@@ -622,11 +642,11 @@ function BookingDetails({
             </dd>
           </div>
           <div className="flex flex-wrap justify-between gap-2">
-            <dt>Candidate timezone</dt>
+            <dt className="text-slate-500">Candidate timezone</dt>
             <dd className="font-medium text-navy-950">{timezoneLabel(booking.displayTimezone)}</dd>
           </div>
           <div className="flex flex-wrap justify-between gap-2">
-            <dt>Your timezone</dt>
+            <dt className="text-slate-500">Your timezone</dt>
             <dd className="font-medium text-navy-950">{timezoneLabel(booking.interviewerTimezone)}</dd>
           </div>
         </dl>
@@ -681,7 +701,6 @@ function BookingDetails({
 
 function BookingActions({
   booking,
-  stacked,
   actingId,
   session,
   hasFeedback,
@@ -692,7 +711,6 @@ function BookingActions({
   onDetails,
 }: {
   booking: InterviewerBooking
-  stacked?: boolean
   actingId: string | null
   session: InterviewSessionRecord | null
   hasFeedback: boolean
@@ -702,37 +720,73 @@ function BookingActions({
   onReschedule: () => void
   onDetails: () => void
 }) {
-  const wrap = stacked ? 'flex flex-col gap-2' : 'flex flex-wrap justify-end gap-2'
   const busy = actingId === booking.id
   const locked = actingId !== null
+  const pending = isActionableBookingRequest(booking)
+  const showReschedule = canRescheduleBooking(booking)
+  const showCancel = canCancelBooking(booking)
+
   return (
-    <div className={wrap}>
-      <Button size="sm" variant="ghost" onClick={onDetails} disabled={locked}>
-        Details
-      </Button>
-      {isActionableBookingRequest(booking) ? (
-        <>
-          <Button size="sm" onClick={() => onAccept(booking.id)} disabled={locked}>
+    <div className="flex flex-col gap-3 border-t border-navy-950/8 pt-4">
+      {pending ? (
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <Button
+            size="sm"
+            className="w-full sm:w-auto sm:min-w-28"
+            onClick={() => onAccept(booking.id)}
+            disabled={locked}
+          >
             {busy ? 'Confirming…' : 'Confirm'}
           </Button>
-          <Button size="sm" variant="outline" onClick={onReject} disabled={locked}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-full sm:w-auto sm:min-w-28"
+            onClick={onReject}
+            disabled={locked}
+          >
             Reject
           </Button>
-        </>
+          <Button
+            size="sm"
+            variant="outline"
+            className="col-span-2 w-full sm:col-auto sm:w-auto sm:min-w-28"
+            onClick={onDetails}
+            disabled={locked}
+          >
+            Details
+          </Button>
+        </div>
       ) : (
-        <JoinInterviewControls booking={booking} session={session} showWaiting={false} />
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <JoinInterviewControls booking={booking} session={session} showWaiting={false} />
+          <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={onDetails} disabled={locked}>
+            Details
+          </Button>
+          <FeedbackAction booking={booking} hasFeedback={hasFeedback} disabled={locked} />
+        </div>
       )}
-      {canRescheduleBooking(booking) ? (
-        <Button size="sm" variant="ghost" onClick={onReschedule} disabled={locked}>
-          Reschedule
-        </Button>
+
+      {showReschedule || showCancel ? (
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+          {showReschedule ? (
+            <Button size="sm" variant="ghost" onClick={onReschedule} disabled={locked}>
+              Reschedule
+            </Button>
+          ) : null}
+          {showCancel ? (
+            <Button size="sm" variant="ghost" onClick={onCancel} disabled={locked}>
+              Cancel
+            </Button>
+          ) : null}
+        </div>
       ) : null}
-      {canCancelBooking(booking) ? (
-        <Button size="sm" variant="ghost" onClick={onCancel} disabled={locked}>
-          Cancel
-        </Button>
+
+      {pending ? (
+        <div className="flex flex-wrap">
+          <FeedbackAction booking={booking} hasFeedback={hasFeedback} disabled={locked} />
+        </div>
       ) : null}
-      <FeedbackAction booking={booking} hasFeedback={hasFeedback} disabled={locked} />
     </div>
   )
 }

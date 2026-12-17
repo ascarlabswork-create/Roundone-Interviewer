@@ -20,6 +20,7 @@ import { VisibilityLabel } from '../components/ui/VisibilityLabel.tsx'
 import { MetricCard } from '../components/ui/dashboard.tsx'
 import { Avatar, StarRating } from '../components/ui/identity.tsx'
 import { Badge, Card, Skeleton } from '../components/ui/primitives.tsx'
+import { bookingOfferLabel } from '../lib/bookingOffer.ts'
 import { completedWhenLabel, formatDateShortInZone, formatTimeInZone } from '../lib/dates.ts'
 import { formatCount, formatINR } from '../lib/format.ts'
 import { useAsync } from '../lib/useAsync.ts'
@@ -295,7 +296,7 @@ export function DashboardPage() {
                   <div>
                     <CandidateBlock booking={booking} />
                     <p className="mt-1 text-sm text-slate-600">
-                      {booking.serviceName} · {booking.interviewType} · {booking.durationMin} min
+                      {bookingOfferLabel(booking.serviceName, booking.interviewType, booking.durationMin)}
                     </p>
                     <p className="text-sm text-slate-600">
                       {formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)}{' '}
@@ -379,7 +380,7 @@ export function DashboardPage() {
                   <Card key={booking.id} className="p-4">
                     <CandidateBlock booking={booking} />
                     <p className="mt-1 text-sm text-slate-600">
-                      {booking.serviceName} · {booking.interviewType} · {booking.durationMin} min
+                      {bookingOfferLabel(booking.serviceName, booking.interviewType, booking.durationMin)}
                     </p>
                     <p className="text-sm text-slate-600">
                       {formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)} ·{' '}
