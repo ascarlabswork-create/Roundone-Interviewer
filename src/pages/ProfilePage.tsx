@@ -14,7 +14,7 @@ import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
 import { REVIEW_DIMENSIONS } from '../data/catalogs.ts'
 import { DetectedTimezoneNote } from '../components/ui/TimezoneSelect.tsx'
 import { cn } from '../lib/cn.ts'
-import { formatReviewDate, timezoneLabel } from '../lib/dates.ts'
+import { formatReviewDate } from '../lib/dates.ts'
 import { INTERVIEW_LANGUAGE } from '../lib/interviewLanguages.ts'
 import { effectiveSchedulingTimezone } from '../lib/timezones.ts'
 import { formatCount, formatINR } from '../lib/format.ts'
@@ -109,13 +109,6 @@ export function ProfilePage() {
     )
   }
 
-  const slots =
-    availState.status === 'success' && availState.data.availability.length > 0
-      ? availState.data.availability.slice(0, 6).map((item) => ({
-          id: item.id,
-          label: `${item.start_time.slice(0, 5)}–${item.end_time.slice(0, 5)}`,
-        }))
-      : []
   const allReviews = reviewsState.status === 'success' ? reviewsState.data : []
   const reviews = allReviews.slice(0, 3)
   const services = servicesState.status === 'success' ? servicesState.data.filter((item) => item.is_active) : []
@@ -324,32 +317,7 @@ export function ProfilePage() {
             </Card>
           </form>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card className="p-5">
-              <h3 className="font-semibold text-navy-950">Candidate-visible slots</h3>
-              <p className="mt-1 text-sm text-slate-500">
-                Generated from your availability. Candidates cannot pick a time outside these slots.
-              </p>
-              {slots.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-500">
-                  No weekly availability windows yet.{' '}
-                  <Link to="/interviewer/calendar" className="font-medium text-coral-700 hover:underline">
-                    Set availability
-                  </Link>
-                </p>
-              ) : (
-                <ul className="mt-3 space-y-2 text-sm text-slate-600">
-                  {slots.map((slot) => (
-                    <li key={slot.id}>
-                      {slot.label}{' '}
-                      {timezoneLabel(
-                        effectiveSchedulingTimezone(account.profile.timezone, account.interviewer.timezone),
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
+          <div className="grid gap-4">
             <Card className="p-5">
               <h3 className="font-semibold text-navy-950">Services & pricing</h3>
               <div className="mt-4 grid gap-3">
