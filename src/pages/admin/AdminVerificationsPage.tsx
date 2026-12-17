@@ -168,7 +168,7 @@ function groupByInterviewer(items: AdminVerificationRow[]): InterviewerGroup[] {
 
 export function AdminVerificationsPage() {
   const { pushToast } = useToast()
-  const [status, setStatus] = useState<'all' | AdminVerificationStatus>('pending')
+  const [status, setStatus] = useState<'all' | AdminVerificationStatus>('all')
   const [search, setSearch] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
   const [page, setPage] = useState(1)
