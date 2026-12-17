@@ -5,7 +5,8 @@ import { VerificationBadge } from '../../components/ui/StatusBadge.tsx'
 import { SlideOver, Tabs } from '../../components/ui/dashboard.tsx'
 import { Badge, Card, ErrorState, FieldLabel, PageHeader, Skeleton, TextArea, TextInput } from '../../components/ui/primitives.tsx'
 import { formatReviewDate } from '../../lib/dates.ts'
-import { formatINR } from '../../lib/format.ts'
+import { cn } from '../../lib/cn.ts'
+import { formatINR, initials } from '../../lib/format.ts'
 import { useAsync } from '../../lib/useAsync.ts'
 import {
   listAdminVerifications,
@@ -33,86 +34,107 @@ function Chip({ children }: { children: string }) {
   return <Badge tone="slate">{children}</Badge>
 }
 
-function DetailLine({ label, value }: { label: string; value: string }) {
+function filledText(value: string | null | undefined) {
+  const text = value?.trim() ?? ''
+  if (!text || text === 'Pending' || text === 'Deleted') return null
+  return text
+}
+
+function experienceLabel(years: number | null) {
+  if (years === null || years <= 0) return null
+  return `${years} ${years === 1 ? 'year' : 'years'}`
+}
+
+function Fact({ label, value, missing = 'Not added' }: { label: string; value: string | null; missing?: string }) {
   return (
-    <div>
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-0.5 text-sm text-navy-950">{value}</p>
+    <div className="min-w-0">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
+      <p className={cn('mt-1 text-sm', value ? 'font-medium text-navy-950' : 'text-slate-500')}>{value ?? missing}</p>
     </div>
   )
 }
 
-function InterviewerProfilePanel({ row }: { row: AdminVerificationRow }) {
+function ChipGroup({ label, items, empty }: { label: string; items: string[]; empty: string }) {
   return (
-    <div className="space-y-4">
-      <div>
-        <p className="text-lg font-semibold text-navy-950">{row.interviewerName}</p>
-        <p className="text-sm text-slate-600">{row.headline || row.currentRole || 'No headline'}</p>
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {items.length ? items.map((item) => <Chip key={item}>{item}</Chip>) : <p className="text-sm text-slate-500">{empty}</p>}
       </div>
+    </div>
+  )
+}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <DetailLine label="Current role" value={row.currentRole || '—'} />
-        <DetailLine label="Company" value={row.company || '—'} />
-        <DetailLine
-          label="Years of experience"
-          value={row.experienceYears !== null ? `${row.experienceYears} years` : '—'}
-        />
-        <DetailLine label="Timezone" value={row.timezone || '—'} />
-        <DetailLine label="Languages" value={row.languages.length ? row.languages.join(', ') : '—'} />
-        <DetailLine label="Listed for candidates" value={row.isListed ? 'Yes' : 'No'} />
-        <DetailLine label="WhatsApp" value={row.whatsappPhone || '—'} />
-        <DetailLine label="ID document" value={row.hasDocument ? 'Uploaded' : 'None'} />
-      </div>
+function InterviewerProfilePanel({
+  row,
+  hasDocument,
+}: {
+  row: AdminVerificationRow
+  hasDocument: boolean
+}) {
+  const role = filledText(row.currentRole)
+  const company = filledText(row.company)
+  const headline = filledText(row.headline)
+  const experience = experienceLabel(row.experienceYears)
+  const subtitle = [headline, role && role !== headline ? role : null, experience].filter(Boolean).join(' · ')
 
-      {row.bio ? (
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Bio / summary</p>
-          <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{row.bio}</p>
-        </div>
-      ) : (
-        <DetailLine label="Bio / summary" value="—" />
-      )}
-
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Skills</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {row.skills.length ? row.skills.map((skill) => <Chip key={skill}>{skill}</Chip>) : <span className="text-sm text-slate-500">—</span>}
-        </div>
-      </div>
-
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Target roles they interview for</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {row.targetRoles.length ? (
-            row.targetRoles.map((role) => <Chip key={role}>{role}</Chip>)
-          ) : (
-            <span className="text-sm text-slate-500">—</span>
-          )}
+  return (
+    <div className="space-y-5">
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy-950 text-sm font-semibold text-white"
+        >
+          {initials(row.interviewerName)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-semibold text-navy-950">{row.interviewerName}</h2>
+            <Badge tone={row.isListed ? 'green' : 'amber'}>{row.isListed ? 'Listed for candidates' : 'Not listed'}</Badge>
+            <Badge tone={hasDocument ? 'blue' : 'slate'}>{hasDocument ? 'ID document uploaded' : 'No ID document'}</Badge>
+          </div>
+          <p className="mt-1 text-sm text-slate-600">{subtitle || 'Headline and role are not added yet'}</p>
         </div>
       </div>
 
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Candidate levels</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {row.candidateLevels.length ? (
-            row.candidateLevels.map((level) => <Chip key={level}>{level}</Chip>)
-          ) : (
-            <span className="text-sm text-slate-500">—</span>
-          )}
-        </div>
+      <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white px-4 py-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Fact label="Current role" value={role} />
+        <Fact label="Company" value={company} />
+        <Fact label="Years of experience" value={experience} />
+        <Fact label="Timezone" value={filledText(row.timezone)} />
+        <Fact label="Languages" value={row.languages.length ? row.languages.join(', ') : null} />
+        <Fact label="WhatsApp" value={filledText(row.whatsappPhone)} />
       </div>
 
       <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Services offered</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Bio / summary</p>
+        {filledText(row.bio) ? (
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{row.bio?.trim()}</p>
+        ) : (
+          <p className="mt-2 text-sm text-slate-500">No bio yet</p>
+        )}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <ChipGroup label="Skills" items={row.skills} empty="No skills yet" />
+        <ChipGroup label="Target roles" items={row.targetRoles} empty="No target roles yet" />
+        <ChipGroup label="Candidate levels" items={row.candidateLevels} empty="No candidate levels yet" />
+      </div>
+
+      <div>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Services offered</p>
         {row.services.length ? (
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
             {row.services.map((service) => (
-              <li key={`${service.name}-${service.interviewType}-${service.durationMin}`} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">
-                <p className="font-medium text-navy-950">
-                  {service.name}
-                  {!service.isActive ? <span className="ml-2 text-xs font-normal text-slate-500">(inactive)</span> : null}
-                </p>
-                <p className="text-xs text-slate-600">
+              <li
+                key={`${service.name}-${service.interviewType}-${service.durationMin}`}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-medium text-navy-950">{service.name}</p>
+                  <Badge tone={service.isActive ? 'green' : 'slate'}>{service.isActive ? 'Active' : 'Inactive'}</Badge>
+                </div>
+                <p className="mt-1 text-xs text-slate-600">
                   {service.interviewType} · {service.durationMin} min
                   {service.pricePaise !== null ? ` · ${formatINR(service.pricePaise / 100)}` : ''}
                 </p>
@@ -120,7 +142,7 @@ function InterviewerProfilePanel({ row }: { row: AdminVerificationRow }) {
             ))}
           </ul>
         ) : (
-          <p className="mt-1 text-sm text-slate-500">No services yet</p>
+          <p className="mt-2 text-sm text-slate-500">No services yet. Candidates cannot book this interviewer until a service is active.</p>
         )}
       </div>
     </div>
@@ -183,7 +205,7 @@ export function AdminVerificationsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Interviewer verification"
-        subtitle="Each card shows the interviewer’s full profile (skills, experience, services). Approve identity and employment after review."
+        subtitle="Review each interviewer’s profile, then approve or reject identity and employment."
       />
       <Tabs
         items={FILTERS}
@@ -219,8 +241,11 @@ export function AdminVerificationsPage() {
         <Card key={group.interviewerProfileId} className="overflow-hidden p-0">
           <div className="border-b border-slate-100 bg-slate-50/80 px-5 py-4 sm:px-6">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Interviewer profile</p>
-            <div className="mt-3">
-              <InterviewerProfilePanel row={group.profile} />
+            <div className="mt-4">
+              <InterviewerProfilePanel
+                row={group.profile}
+                hasDocument={group.checks.some((check) => check.hasDocument)}
+              />
             </div>
           </div>
 
@@ -237,7 +262,7 @@ export function AdminVerificationsPage() {
                     <VerificationBadge status={row.status as VerificationStatus} />
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    Document: {row.hasDocument ? 'Uploaded' : 'None'}
+                    ID document: {row.hasDocument ? 'Uploaded' : 'Not uploaded'}
                     {row.reviewedAt ? ` · Reviewed ${formatReviewDate(row.reviewedAt)}` : ''}
                   </p>
                   {row.notes ? <p className="mt-1 text-sm text-slate-600">{row.notes}</p> : null}
