@@ -1,3 +1,4 @@
+import { bookingSessionName } from '../lib/bookingOffer.ts'
 import { toISODate } from '../lib/dates.ts'
 import { interviewJoinState, type InterviewSessionRecord } from './interviewSessions.ts'
 import type { InterviewerBooking, UpcomingInterviewSession } from './interviewerBookings.ts'
@@ -143,7 +144,7 @@ export function buildDashboardAttentionItems(input: {
         title: joinKind === 'ready' ? 'Interview has started' : roomOpen ? 'Interview room is open' : joinKind === 'lobby' ? 'Interview lobby is open' : 'Upcoming interview',
         detail:
           soon.length === 1
-            ? `${first.candidate.name} · ${first.serviceName}`
+            ? `${first.candidate.name} · ${bookingSessionName(first)}`
             : `${soon.length} confirmed interviews start within the next 2 hours.`,
         href: open ? `/interviewer/interview/${first.id}` : '/interviewer/bookings?tab=upcoming',
         actionLabel: roomOpen ? 'Join Interview' : joinKind === 'lobby' ? 'Open Lobby' : 'View Bookings',

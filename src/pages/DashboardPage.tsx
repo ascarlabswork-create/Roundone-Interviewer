@@ -20,7 +20,7 @@ import { VisibilityLabel } from '../components/ui/VisibilityLabel.tsx'
 import { MetricCard } from '../components/ui/dashboard.tsx'
 import { Avatar, StarRating } from '../components/ui/identity.tsx'
 import { Badge, Card, Skeleton } from '../components/ui/primitives.tsx'
-import { bookingOfferLabel } from '../lib/bookingOffer.ts'
+import { addedBookingServiceName, bookingOfferLabel } from '../lib/bookingOffer.ts'
 import { completedWhenLabel, formatDateShortInZone, formatTimeInZone } from '../lib/dates.ts'
 import { formatCount, formatINR } from '../lib/format.ts'
 import { useAsync } from '../lib/useAsync.ts'
@@ -60,8 +60,25 @@ import { loadMyPublicReviewSummary } from '../services/interviewerReviews.ts'
 import { useSession } from '../state/session.tsx'
 import { useToast } from '../state/toast.tsx'
 
-const UPCOMING_HEADERS = ['Candidate', 'Role', 'Service', 'Type', 'Date', 'Time', 'Duration', 'Session', '']
-const COMPLETED_HEADERS = ['Candidate', 'Service', 'Interview date', 'Status', 'Feedback', '']
+function upcomingHeaders(showService: boolean) {
+  return showService
+    ? ['Candidate', 'Role', 'Service', 'Type', 'Date', 'Time', 'Duration', 'Session', '']
+    : ['Candidate', 'Role', 'Type', 'Date', 'Time', 'Duration', 'Session', '']
+}
+
+function completedHeaders(showService: boolean) {
+  return showService
+    ? ['Candidate', 'Service', 'Interview date', 'Status', 'Feedback', '']
+    : ['Candidate', 'Interview date', 'Status', 'Feedback', '']
+}
+
+function addedServiceLabel(booking: InterviewerBooking) {
+  return addedBookingServiceName(booking.serviceId, booking.serviceName)
+}
+
+function offerLabel(booking: InterviewerBooking) {
+  return bookingOfferLabel(addedServiceLabel(booking) ?? '', booking.interviewType, booking.durationMin)
+}
 
 function formatPaise(paise: number) {
   return formatINR(Math.trunc(paise / 100))
@@ -129,6 +146,8 @@ export function DashboardPage() {
   const pending = board.status === 'success' ? pendingBookingRequests(bookings) : []
   const completed = board.status === 'success' ? recentCompletedInterviews(bookings) : []
   const completedCount = board.status === 'success' ? completedInterviewCount(bookings) : null
+  const showUpcomingService = upcoming.some((booking) => addedServiceLabel(booking))
+  const showCompletedService = completed.some((booking) => addedServiceLabel(booking))
 
   const attention =
     account &&
@@ -296,7 +315,7 @@ export function DashboardPage() {
                   <div>
                     <CandidateBlock booking={booking} />
                     <p className="mt-1 text-sm text-slate-600">
-                      {bookingOfferLabel(booking.serviceName, booking.interviewType, booking.durationMin)}
+                      {offerLabel(booking)}
                     </p>
                     <p className="text-sm text-slate-600">
                       {formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)}{' '}
@@ -345,7 +364,7 @@ export function DashboardPage() {
         ) : null}
         {board.status === 'success' && upcoming.length > 0 ? (
           <>
-            <DataTable headers={UPCOMING_HEADERS}>
+            <DataTable headers={upcomingHeaders(showUpcomingService)}>
               {upcoming.map((booking) => {
                 const session = sessions?.get(booking.id)
                 const sessionLabel = interviewSessionStatusLabel(booking, session)
@@ -355,7 +374,7 @@ export function DashboardPage() {
                       <CandidateBlock booking={booking} />
                     </Td>
                     <Td>{booking.candidate.targetRole ?? '—'}</Td>
-                    <Td>{booking.serviceName}</Td>
+                    {showUpcomingService ? <Td>{addedServiceLabel(booking) ?? '—'}</Td> : null}
                     <Td>{booking.interviewType}</Td>
                     <Td>{formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)}</Td>
                     <Td>{formatTimeInZone(booking.startsAtUtc, booking.displayTimezone)}</Td>
@@ -380,7 +399,7 @@ export function DashboardPage() {
                   <Card key={booking.id} className="p-4">
                     <CandidateBlock booking={booking} />
                     <p className="mt-1 text-sm text-slate-600">
-                      {bookingOfferLabel(booking.serviceName, booking.interviewType, booking.durationMin)}
+                      {offerLabel(booking)}
                     </p>
                     <p className="text-sm text-slate-600">
                       {formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)} ·{' '}
@@ -419,13 +438,13 @@ export function DashboardPage() {
         ) : null}
         {board.status === 'success' && completed.length > 0 ? (
           <>
-            <DataTable headers={COMPLETED_HEADERS}>
+            <DataTable headers={completedHeaders(showCompletedService)}>
               {completed.map((booking) => (
                 <TableRow key={booking.id}>
                   <Td>
                     <p className="font-medium text-navy-950">{booking.candidate.name}</p>
                   </Td>
-                  <Td>{booking.serviceName}</Td>
+                  {showCompletedService ? <Td>{addedServiceLabel(booking) ?? '—'}</Td> : null}
                   <Td>{formatDateShortInZone(booking.startsAtUtc, booking.displayTimezone)}</Td>
                   <Td>
                     <LiveBookingStatusBadge status={booking.status} />
@@ -449,7 +468,9 @@ export function DashboardPage() {
                 <Card key={booking.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="font-semibold text-navy-950">{booking.candidate.name}</p>
-                    <p className="mt-1 text-sm text-slate-600">{booking.serviceName}</p>
+                    {addedServiceLabel(booking) ? (
+                      <p className="mt-1 text-sm text-slate-600">{addedServiceLabel(booking)}</p>
+                    ) : null}
                     <p className="mt-1 text-xs text-slate-500">{completedWhenLabel(booking.startsAtUtc)}</p>
                     <div className="mt-2">
                       <LiveBookingStatusBadge status={booking.status} />

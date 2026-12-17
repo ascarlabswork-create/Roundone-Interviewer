@@ -4,7 +4,7 @@ import { LiveBookingStatusBadge } from '../components/ui/StatusBadge.tsx'
 import { MetricCard, Tabs } from '../components/ui/dashboard.tsx'
 import { Card, EmptyState, ErrorState, Skeleton } from '../components/ui/primitives.tsx'
 import { ExpertsPageHero } from '../components/ui/ExpertsPageHero.tsx'
-import { bookingOfferLabel } from '../lib/bookingOffer.ts'
+import { addedBookingServiceName, bookingOfferLabel } from '../lib/bookingOffer.ts'
 import { formatDateShortInZone } from '../lib/dates.ts'
 import { formatCount, formatINR } from '../lib/format.ts'
 import { useAsync } from '../lib/useAsync.ts'
@@ -72,22 +72,36 @@ export function EarningsPage() {
           ) : (
             <>
               <DataTable
-                headers={[
-                  'Date',
-                  'Candidate',
-                  'Service',
-                  'Interview Type',
-                  'Status',
-                  'Session Fee',
-                  'Platform Fee',
-                  'Net Earnings',
-                ]}
+                headers={
+                  state.data.history.some((item) => addedBookingServiceName(item.serviceId, item.serviceName))
+                    ? [
+                        'Date',
+                        'Candidate',
+                        'Service',
+                        'Interview Type',
+                        'Status',
+                        'Session Fee',
+                        'Platform Fee',
+                        'Net Earnings',
+                      ]
+                    : [
+                        'Date',
+                        'Candidate',
+                        'Interview Type',
+                        'Status',
+                        'Session Fee',
+                        'Platform Fee',
+                        'Net Earnings',
+                      ]
+                }
               >
                 {state.data.history.map((item) => (
                   <TableRow key={item.bookingId}>
                     <Td>{formatDateShortInZone(item.startsAtUtc, state.data.timezone)}</Td>
                     <Td>{item.candidateName}</Td>
-                    <Td>{item.serviceName}</Td>
+                    {state.data.history.some((row) => addedBookingServiceName(row.serviceId, row.serviceName)) ? (
+                      <Td>{addedBookingServiceName(item.serviceId, item.serviceName) ?? '—'}</Td>
+                    ) : null}
                     <Td>{item.interviewType}</Td>
                     <Td>
                       <LiveBookingStatusBadge status={item.status} />
@@ -105,7 +119,10 @@ export function EarningsPage() {
                       <div>
                         <p className="font-medium text-navy-950">{item.candidateName}</p>
                         <p className="text-sm text-slate-600">
-                          {bookingOfferLabel(item.serviceName, item.interviewType)}
+                          {bookingOfferLabel(
+                            addedBookingServiceName(item.serviceId, item.serviceName) ?? '',
+                            item.interviewType,
+                          )}
                         </p>
                         <p className="mt-1 text-xs text-slate-400">
                           {formatDateShortInZone(item.startsAtUtc, state.data.timezone)}
